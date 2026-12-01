@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import CardPreview from "@/components/CardPreview";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
-import { CARDS, type AnimalCard } from "@/lib/cards";
+import { cardPoints, CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
 import { emptyBoard, type Board, type HexId } from "@/lib/board";
 import { usePlayer } from "@/lib/player";
-import type { TokenType } from "@/lib/tokens";
+import { scoreBoard, type CardProgress } from "@/lib/scoring";
+import { TOKENS, type TokenType } from "@/lib/tokens";
+
+/** Same per-turn token budget as map-test / Harmonies rules. */
+const TOKENS_PER_TURN = 3;
 
 const mapVars = {
   "--map-w": MAP_WIDTH,
@@ -46,12 +50,19 @@ const BOARD_3 = withTokens([
 
 const CUBES_1 = new Map<HexId, number>([["c2r2", 1]]);
 
-/** Two sample animal cards per seat, drawn above that player's board. */
+/** Sample animal cards. Local player's active cards live in the bottom-right panel. */
 const SEAT_CARDS: Record<1 | 2 | 3, AnimalCard[]> = {
   1: [CARDS[0], CARDS[3]],
   2: [CARDS[6], CARDS[9]],
   3: [CARDS[18], CARDS[24]],
 };
+
+function progressFor(cards: AnimalCard[], cubes: ReadonlyMap<HexId, number>): CardProgress[] {
+  return cards.map((card) => ({
+    cardId: card.id,
+    cubes: [...cubes.values()].filter((id) => id === card.id).length,
+  }));
+}
 
 const LOG_LINES = [
   "Round 1 — river placed beside the grove.",
@@ -72,36 +83,35 @@ const STARTER_CHAT = [
 
 type Count = 1 | 2 | 3;
 type Place = "bottom" | "top" | "left" | "right";
-/** Tops of the boards point toward the center, the same way player-layout.svg draws the arrows. */
-type Rotation = 0 | 180 | 90 | -90;
 
+/** Seat chrome stays upright for player 1; maps match player 1's orientation (not rotated per seat). */
 function Seat({
   name,
   local = false,
   board,
   cubes,
-  rotation,
   place,
-  cards,
+  cards = [],
 }: {
   name: string;
   local?: boolean;
   board: Board;
   cubes: ReadonlyMap<HexId, number>;
-  rotation: Rotation;
   place: Place;
-  cards: AnimalCard[];
+  /** Opponent seats keep cards above the board; the local seat uses the Active cards panel. */
+  cards?: AnimalCard[];
 }) {
-  const rotClass = rotation === 90 ? "is-cw" : rotation === -90 ? "is-ccw" : rotation === 180 ? "is-flip" : "";
   return (
     <section className={`h-seat is-${place} ${local ? "is-local" : "is-opponent"}`} aria-label={name}>
-      <div className={`h-seat-rot ${rotClass}`}>
+      <div className="h-seat-rot">
         <div className="h-seat-stack">
-          <div className="h-seat-cards">
-            {cards.map((card) => (
-              <CardPreview key={card.id} card={card} width={120} />
-            ))}
-          </div>
+          {cards.length > 0 && (
+            <div className="h-seat-cards">
+              {cards.map((card) => (
+                <CardPreview key={card.id} card={card} width={120} />
+              ))}
+            </div>
+          )}
           <div className="h-seat-board">
             <PlayerMap
               board={board}
@@ -124,6 +134,127 @@ function Seat({
   );
 }
 
+function RoundPanel({
+  round,
+  tokensLeft,
+  tokensPerTurn,
+  score,
+  isYourTurn,
+  onPlaceToken,
+  onEndTurn,
+}: {
+  round: number;
+  tokensLeft: number;
+  tokensPerTurn: number;
+  score: number;
+  isYourTurn: boolean;
+  onPlaceToken: () => void;
+  onEndTurn: () => void;
+}) {
+  return (
+    <section className="h-zone h-accent-gold h-zone-round" aria-label="Round">
+      <h2 className="h-section-title">Round</h2>
+      <div className="h-round-body">
+        <p className="h-round-value">{round}</p>
+        {isYourTurn ? (
+          <div className="h-round-stats">
+            <div className="h-round-stat">
+              <span>Tokens to place</span>
+              <b>
+                {tokensLeft}/{tokensPerTurn}
+              </b>
+            </div>
+            <div className="h-round-stat">
+              <span>Score</span>
+              <b>{score}</b>
+            </div>
+            <div className="h-round-actions">
+              <button
+                type="button"
+                className="btn btn-outline-primary btn-sm"
+                disabled={tokensLeft <= 0}
+                onClick={onPlaceToken}
+              >
+                Place token
+              </button>
+              <button type="button" className="btn btn-success btn-sm" onClick={onEndTurn}>
+                End turn
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="h-round-waiting small text-muted mb-0">Waiting for the table…</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ActiveCardsPanel({
+  cards,
+  progress,
+}: {
+  cards: AnimalCard[];
+  progress: CardProgress[];
+}) {
+  const byId = new Map(progress.map((p) => [p.cardId, p.cubes]));
+  return (
+    <section className="h-zone h-accent-card h-zone-cards" aria-label="Active cards">
+      <h2 className="h-section-title">
+        Active cards ({cards.length}/{MAX_ACTIVE_CARDS})
+      </h2>
+      {cards.length > 0 ? (
+        <ul className="h-zone-scroll h-active-cards">
+          {cards.map((card) => {
+            const cubes = byId.get(card.id) ?? 0;
+            return (
+              <li key={card.id} className="h-active-card">
+                <CardPreview card={card} placed={cubes} width={96} />
+                <div className="h-active-card-meta">
+                  <div className="fw-semibold">
+                    {card.id}. {card.name}
+                  </div>
+                  <div className="small text-muted">
+                    {cubes}/{card.points.length} cubes · {cardPoints(card, cubes)} pts
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="small text-muted mb-0">Take a card to place its cubes.</p>
+      )}
+    </section>
+  );
+}
+
+/** Sample center-supply stacks: three tokens per slot (Harmonies round choices). */
+const CENTER_SUPPLY: TokenType[][] = [
+  ["mountain", "mountain", "tree"],
+  ["river", "field", "trunk"],
+  ["building", "building", "field"],
+  ["tree", "trunk", "river"],
+  ["field", "mountain", "building"],
+];
+
+/**
+ * Five slot centers as a regular pointy-top pentagon matching the outer shape.
+ * Center (100, 97.6), radius 48 → equal chord spacing (~56.4) between neighbors.
+ */
+const SLOT_CENTERS: [number, number][] = [
+  [100, 49.6],
+  [145.7, 82.8],
+  [128.2, 136.4],
+  [71.8, 136.4],
+  [54.3, 82.8],
+];
+
+const SLOT_RADIUS = 24;
+const DISK_RADIUS = 9;
+/** Vertical step between stacked flat disks inside a slot. */
+const DISK_STACK_STEP = 7;
+
 function CenterPanel() {
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
@@ -137,24 +268,31 @@ function CenterPanel() {
             strokeWidth="6"
             strokeLinejoin="round"
           />
-          {[
-            [78, 62],
-            [128, 62],
-            [152, 112],
-            [100, 146],
-            [48, 112],
-          ].map(([cx, cy], index) => (
-            <g key={index}>
-              <circle cx={cx} cy={cy} r="24" fill="#fff" stroke="var(--h-teal)" strokeWidth="3" />
-              {index === 4 && (
-                <g>
-                  <rect x="38" y="100" width="20" height="7" rx="2" fill="var(--h-teal-light)" />
-                  <rect x="38" y="109" width="20" height="7" rx="2" fill="var(--h-teal)" />
-                  <rect x="38" y="118" width="20" height="7" rx="2" fill="var(--h-teal-dark)" />
-                </g>
-              )}
-            </g>
-          ))}
+          {SLOT_CENTERS.map(([cx, cy], index) => {
+            const stack = CENTER_SUPPLY[index] ?? [];
+            const stackTop = cy - ((stack.length - 1) * DISK_STACK_STEP) / 2;
+            return (
+              <g key={index}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={SLOT_RADIUS}
+                  fill="#fff"
+                  stroke="var(--h-teal)"
+                  strokeWidth="3"
+                />
+                {stack.map((token, layer) => (
+                  <circle
+                    key={`${token}-${layer}`}
+                    cx={cx}
+                    cy={stackTop + layer * DISK_STACK_STEP}
+                    r={DISK_RADIUS}
+                    fill={TOKENS[token].color}
+                  />
+                ))}
+              </g>
+            );
+          })}
         </svg>
       </div>
     </section>
@@ -202,13 +340,26 @@ function TextChat() {
 export default function PlayerTestPage() {
   const player = usePlayer();
   const [count, setCount] = useState<Count>(1);
+  const [round, setRound] = useState(2);
+  /** Demo mid-turn: one of three tokens already placed. */
+  const [placedThisTurn, setPlacedThisTurn] = useState(1);
   const you = player?.name ?? "Player 1";
+  const isYourTurn = true;
 
-  const scores = [
-    { name: you, score: 12 },
-    ...(count >= 2 ? [{ name: "Player 2", score: 9 }] : []),
-    ...(count >= 3 ? [{ name: "Player 3", score: 7 }] : []),
-  ];
+  const activeCards = SEAT_CARDS[1];
+  const progress = useMemo(() => progressFor(activeCards, CUBES_1), [activeCards]);
+  const score = useMemo(() => scoreBoard(BOARD_1, progress).total, [progress]);
+  const tokensLeft = TOKENS_PER_TURN - placedThisTurn;
+
+  const placeToken = () => {
+    if (placedThisTurn >= TOKENS_PER_TURN) return;
+    setPlacedThisTurn((n) => n + 1);
+  };
+
+  const endTurn = () => {
+    setPlacedThisTurn(0);
+    setRound((n) => n + 1);
+  };
 
   return (
     <main className="h-screen h-player-test" style={mapVars}>
@@ -238,22 +389,25 @@ export default function PlayerTestPage() {
             name="Player 2"
             board={BOARD_2}
             cubes={NO_CUBES}
-            rotation={180}
             place="top"
             cards={SEAT_CARDS[2]}
           />
         )}
-        <section className="h-zone h-accent-gold h-zone-round" aria-label="Round indicator">
-          <h2 className="h-section-title">Round</h2>
-          <p className="h-round-value">2</p>
-        </section>
+        <RoundPanel
+          round={round}
+          tokensLeft={tokensLeft}
+          tokensPerTurn={TOKENS_PER_TURN}
+          score={score}
+          isYourTurn={isYourTurn}
+          onPlaceToken={placeToken}
+          onEndTurn={endTurn}
+        />
 
         {count === 3 && (
           <Seat
             name="Player 2"
             board={BOARD_2}
             cubes={NO_CUBES}
-            rotation={90}
             place="left"
             cards={SEAT_CARDS[2]}
           />
@@ -264,7 +418,6 @@ export default function PlayerTestPage() {
             name="Player 3"
             board={BOARD_3}
             cubes={NO_CUBES}
-            rotation={-90}
             place="right"
             cards={SEAT_CARDS[3]}
           />
@@ -281,26 +434,8 @@ export default function PlayerTestPage() {
           </section>
           <TextChat />
         </div>
-        <Seat
-          name={you}
-          local
-          board={BOARD_1}
-          cubes={CUBES_1}
-          rotation={0}
-          place="bottom"
-          cards={SEAT_CARDS[1]}
-        />
-        <section className="h-zone h-accent-card h-zone-score" aria-label="Tokens and score">
-          <h2 className="h-section-title">Tokens / score</h2>
-          <ul className="h-zone-scroll h-score-list">
-            {scores.map((row) => (
-              <li key={row.name}>
-                <span>{row.name}</span>
-                <b>{row.score}</b>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Seat name={you} local board={BOARD_1} cubes={CUBES_1} place="bottom" />
+        <ActiveCardsPanel cards={activeCards} progress={progress} />
       </div>
     </main>
   );

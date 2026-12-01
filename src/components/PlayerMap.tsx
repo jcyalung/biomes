@@ -32,6 +32,10 @@ const TOP_PADDING = PADDING + Math.max(0, -stackTop(0, MAX_STACK_HEIGHT, true) -
 const WIDTH = 8 * R + PADDING * 2;
 const HEIGHT = 5 * ROW_STEP + TOP_PADDING + PADDING;
 
+/** ViewBox size, so seating and the map test can scale the board to the viewport. */
+export const MAP_WIDTH = WIDTH;
+export const MAP_HEIGHT = HEIGHT;
+
 const hexCenter = (col: number, row: number) => ({
   x: PADDING + R + col * 1.5 * R,
   y: TOP_PADDING + ROW_STEP / 2 + row * ROW_STEP + (col % 2 === 1 ? ROW_STEP / 2 : 0),
