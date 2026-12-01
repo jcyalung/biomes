@@ -48,13 +48,23 @@ const BOARD_3 = withTokens([
   ["c4r2", ["tree"]],
 ]);
 
+const BOARD_4 = withTokens([
+  ["c2r2", ["trunk", "trunk", "tree"]],
+  ["c1r1", ["river"]],
+  ["c2r1", ["river"]],
+  ["c3r2", ["field"]],
+  ["c4r2", ["field"]],
+  ["c3r1", ["field"]],
+]);
+
 const CUBES_1 = new Map<HexId, number>([["c2r2", 1]]);
 
 /** Sample animal cards. Local player's active cards live in the bottom-right panel. */
-const SEAT_CARDS: Record<1 | 2 | 3, AnimalCard[]> = {
+const SEAT_CARDS: Record<1 | 2 | 3 | 4, AnimalCard[]> = {
   1: [CARDS[0], CARDS[3]],
   2: [CARDS[6], CARDS[9]],
   3: [CARDS[18], CARDS[24]],
+  4: [CARDS[12], CARDS[15]],
 };
 
 function progressFor(cards: AnimalCard[], cubes: ReadonlyMap<HexId, number>): CardProgress[] {
@@ -81,7 +91,7 @@ const STARTER_CHAT = [
   { author: "Player 1", text: "Cube is on the grove." },
 ];
 
-type Count = 1 | 2 | 3;
+type Count = 1 | 2 | 3 | 4;
 type Place = "bottom" | "top" | "left" | "right";
 
 /** Seat chrome stays upright for player 1; maps match player 1's orientation (not rotated per seat). */
@@ -366,7 +376,7 @@ export default function PlayerTestPage() {
       <div className="h-player-test-bar">
         <h1 className="h-section-title h-page-heading">Seating</h1>
         <div className="btn-group" role="group" aria-label="Number of players">
-          {([1, 2, 3] as const).map((n) => (
+          {([1, 2, 3, 4] as const).map((n) => (
             <button
               key={n}
               type="button"
@@ -393,6 +403,15 @@ export default function PlayerTestPage() {
             cards={SEAT_CARDS[2]}
           />
         )}
+        {count === 4 && (
+          <Seat
+            name="Player 3"
+            board={BOARD_3}
+            cubes={NO_CUBES}
+            place="top"
+            cards={SEAT_CARDS[3]}
+          />
+        )}
         <RoundPanel
           round={round}
           tokensLeft={tokensLeft}
@@ -403,7 +422,7 @@ export default function PlayerTestPage() {
           onEndTurn={endTurn}
         />
 
-        {count === 3 && (
+        {(count === 3 || count === 4) && (
           <Seat
             name="Player 2"
             board={BOARD_2}
@@ -420,6 +439,15 @@ export default function PlayerTestPage() {
             cubes={NO_CUBES}
             place="right"
             cards={SEAT_CARDS[3]}
+          />
+        )}
+        {count === 4 && (
+          <Seat
+            name="Player 4"
+            board={BOARD_4}
+            cubes={NO_CUBES}
+            place="right"
+            cards={SEAT_CARDS[4]}
           />
         )}
 
