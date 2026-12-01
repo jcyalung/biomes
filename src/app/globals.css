@@ -387,7 +387,7 @@ a.h-ribbon:hover {
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.56fr) minmax(0, 0.72fr);
   gap: 0.35rem;
   overflow: hidden;
-  --seat-chrome: 3.5rem;
+  --seat-chrome: 1.5rem;
 }
 
 /* Center row ≈ seat row so the pentagon can approach player-map size. */
@@ -571,26 +571,37 @@ a.h-ribbon:hover {
   margin-bottom: auto;
 }
 
+/* Sidescroll of ~2 cards; each card is --seat-card-size (60% of local map). */
 .h-active-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 0.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  width: min(100%, calc(2 * var(--seat-card-size, 7.5rem) + 0.35rem));
+  max-width: 100%;
 }
 
 .h-active-card {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
+  width: var(--seat-card-size, 7.5rem);
   min-width: 0;
   min-height: 0;
+  scroll-snap-align: start;
 }
 
 .h-active-card svg {
   display: block;
   width: 100% !important;
   height: auto !important;
-  max-height: min(100%, 7.5rem);
+  max-width: none !important;
+  max-height: none !important;
 }
 
 /* Snap log + chat to the bottom-left corner; 65% ≈ prior half-height + 30%. */
@@ -652,18 +663,21 @@ a.h-ribbon:hover {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
 }
 
 .h-center-fit {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  height: 100%;
 }
 
 .h-center-fit svg {
@@ -674,19 +688,21 @@ a.h-ribbon:hover {
   max-height: 100%;
 }
 
-/* Round card offer sits under the pentagon; keep the supply free of an outer box. */
+/* Available cards flank the pentagon on the left and right. */
 .h-center-offer {
   list-style: none;
   margin: 0;
-  padding: 0.25rem 0.15rem 0.05rem;
+  padding: 0.15rem 0;
   display: flex;
+  flex-direction: column;
   justify-content: center;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.35rem;
   flex: 0 0 auto;
-  width: 100%;
-  max-width: 28rem;
-  border-top: 2px dashed rgb(43 168 162 / 40%);
+  width: auto;
+  max-width: 28%;
+  min-width: 0;
+  border: none;
 }
 
 .h-center-offer-card {
@@ -705,7 +721,7 @@ a.h-ribbon:hover {
 .h-center-offer-card svg {
   display: block;
   width: auto !important;
-  height: clamp(2.6rem, 11cqh, 4.1rem) !important;
+  height: clamp(2.8rem, 14cqh, 5rem) !important;
   max-width: 100%;
 }
 
@@ -795,6 +811,7 @@ a.h-ribbon:hover {
 }
 
 .h-seat-stack {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -803,6 +820,8 @@ a.h-ribbon:hover {
   height: 100%;
   min-width: 0;
   min-height: 0;
+  container-type: inline-size;
+  container-name: seat-stack;
 }
 
 /* All seats share the same map size and player 1's upright orientation. */
@@ -822,26 +841,38 @@ a.h-ribbon:hover {
   inset: 0;
 }
 
+/* Opponent cards overlay the top of the map: sidescroll of 2 at 60% map width. */
 .h-seat-cards {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0.3rem;
-  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: min(100%, calc(2 * 60cqw + 0.35rem));
+  max-width: 100%;
   min-height: 0;
-  flex: 0 1 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+.h-seat-card {
+  flex: 0 0 auto;
+  width: 60cqw;
+  scroll-snap-align: start;
 }
 
 .h-seat-cards svg {
   display: block;
-  width: auto !important;
-  height: clamp(2.15rem, 20cqh, 4.35rem) !important;
-  max-width: 46%;
+  width: 100% !important;
+  height: auto !important;
+  max-width: none !important;
   max-height: none !important;
-}
-
-.h-seat.is-opponent .h-seat-cards svg {
-  height: clamp(1.9rem, 15cqh, 3.15rem) !important;
 }
 
 .h-seat-board {
