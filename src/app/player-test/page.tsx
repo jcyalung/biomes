@@ -1,6 +1,14 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type Ref,
+} from "react";
 import CardPreview from "@/components/CardPreview";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
 import { CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
@@ -61,10 +69,10 @@ const CUBES_1 = new Map<HexId, number>([["c2r2", 1]]);
 
 /** Sample animal cards. Local player's active cards live in the bottom-right panel. */
 const SEAT_CARDS: Record<1 | 2 | 3 | 4, AnimalCard[]> = {
-  1: [CARDS[0], CARDS[3]],
-  2: [CARDS[6], CARDS[9]],
-  3: [CARDS[18], CARDS[24]],
-  4: [CARDS[12], CARDS[15]],
+  1: [CARDS[0], CARDS[3], CARDS[5], CARDS[8]],
+  2: [CARDS[6], CARDS[9], CARDS[11]],
+  3: [CARDS[18], CARDS[24], CARDS[27]],
+  4: [CARDS[12], CARDS[15], CARDS[21]],
 };
 
 function progressFor(cards: AnimalCard[], cubes: ReadonlyMap<HexId, number>): CardProgress[] {
@@ -94,7 +102,9 @@ const STARTER_CHAT = [
 type Count = 1 | 2 | 3 | 4;
 type Place = "bottom" | "top" | "left" | "right";
 
-/** Seat chrome stays upright; maps face player 1. Local active cards use the bottom-right panel. */
+/** Card display size as a fraction of the player map width. */
+const CARD_FROM_MAP = 0.6;
+
 function Seat({
   name,
   local = false,
@@ -102,26 +112,21 @@ function Seat({
   cubes,
   place,
   cards = [],
+  stackRef,
 }: {
   name: string;
   local?: boolean;
   board: Board;
   cubes: ReadonlyMap<HexId, number>;
   place: Place;
-  /** Opponent seats keep cards above the board; the local seat uses Active cards. */
+  /** Opponent seats keep cards to the right of the board; the local seat uses Active cards. */
   cards?: AnimalCard[];
+  stackRef?: Ref<HTMLDivElement>;
 }) {
   return (
     <section className={`h-seat is-${place} ${local ? "is-local" : "is-opponent"}`} aria-label={name}>
       <div className="h-seat-rot">
-        <div className="h-seat-stack">
-          {cards.length > 0 && (
-            <div className="h-seat-cards">
-              {cards.map((card) => (
-                <CardPreview key={card.id} card={card} width={120} />
-              ))}
-            </div>
-          )}
+        <div className="h-seat-stack" ref={stackRef}>
           <div className="h-seat-board">
             <PlayerMap
               board={board}
@@ -138,6 +143,15 @@ function Seat({
             </span>
             {local && <span className="h-you">You</span>}
           </p>
+          {cards.length > 0 && (
+            <div className="h-seat-cards" aria-label={`${name} cards`}>
+              {cards.map((card) => (
+                <div key={card.id} className="h-seat-card">
+                  <CardPreview card={card} width={120} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -203,9 +217,12 @@ function RoundPanel({
 function ActiveCardsPanel({
   cards,
   progress,
+  cardSize,
 }: {
   cards: AnimalCard[];
   progress: CardProgress[];
+  /** Target pixel width matching 60% of the local player map (capped by the 2×2 cell). */
+  cardSize: number;
 }) {
   const byId = new Map(progress.map((p) => [p.cardId, p.cubes]));
   return (
@@ -214,12 +231,15 @@ function ActiveCardsPanel({
         Active cards ({cards.length}/{MAX_ACTIVE_CARDS})
       </h2>
       {cards.length > 0 ? (
-        <ul className="h-zone-scroll h-active-cards">
+        <ul
+          className="h-active-cards"
+          style={{ "--seat-card-size": `${cardSize}px` } as CSSProperties}
+        >
           {cards.map((card) => {
             const cubes = byId.get(card.id) ?? 0;
             return (
               <li key={card.id} className="h-active-card">
-                <CardPreview card={card} placed={cubes} width={120} />
+                <CardPreview card={card} placed={cubes} width={cardSize} />
               </li>
             );
           })}
@@ -312,7 +332,7 @@ function CenterPanel() {
         <ul className="h-center-offer" aria-label="Available cards">
           {AVAILABLE_CARDS.map((card) => (
             <li key={card.id} className="h-center-offer-card">
-              <CardPreview card={card} width={64} />
+              <CardPreview card={card} width={72} />
             </li>
           ))}
         </ul>
@@ -365,6 +385,8 @@ export default function PlayerTestPage() {
   const [round, setRound] = useState(2);
   /** Demo mid-turn: one of three tokens already placed. */
   const [placedThisTurn, setPlacedThisTurn] = useState(1);
+  const [cardSize, setCardSize] = useState(120);
+  const localStackRef = useRef<HTMLDivElement>(null);
   const you = player?.name ?? "Player 1";
   const isYourTurn = true;
 
@@ -372,6 +394,16 @@ export default function PlayerTestPage() {
   const progress = useMemo(() => progressFor(activeCards, CUBES_1), [activeCards]);
   const score = useMemo(() => scoreBoard(BOARD_1, progress).total, [progress]);
   const tokensLeft = TOKENS_PER_TURN - placedThisTurn;
+
+  useEffect(() => {
+    const el = localStackRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const sync = () => setCardSize(Math.max(48, Math.round(el.clientWidth * CARD_FROM_MAP)));
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [count]);
 
   const placeToken = () => {
     if (placedThisTurn >= TOKENS_PER_TURN) return;
@@ -384,7 +416,10 @@ export default function PlayerTestPage() {
   };
 
   return (
-    <main className="h-screen h-player-test" style={mapVars}>
+    <main
+      className="h-screen h-player-test"
+      style={{ ...mapVars, "--seat-card-size": `${cardSize}px` } as CSSProperties}
+    >
       <div className="h-player-test-bar">
         <h1 className="h-section-title h-page-heading">Seating</h1>
         <div className="btn-group" role="group" aria-label="Number of players">
@@ -474,8 +509,15 @@ export default function PlayerTestPage() {
           </section>
           <TextChat />
         </div>
-        <Seat name={you} local board={BOARD_1} cubes={CUBES_1} place="bottom" />
-        <ActiveCardsPanel cards={activeCards} progress={progress} />
+        <Seat
+          name={you}
+          local
+          board={BOARD_1}
+          cubes={CUBES_1}
+          place="bottom"
+          stackRef={localStackRef}
+        />
+        <ActiveCardsPanel cards={activeCards} progress={progress} cardSize={cardSize} />
       </div>
     </main>
   );
