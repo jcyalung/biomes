@@ -91,7 +91,7 @@ const ACTIVE_CARDS: Record<PlayerId, AnimalCard[]> = {
 const INACTIVE_CARDS: Record<PlayerId, AnimalCard[]> = {
   1: [CARDS[2], CARDS[4], CARDS[10]],
   2: [CARDS[13], CARDS[16]],
-  3: [CARDS[19]],
+  3: [],
   4: [CARDS[14], CARDS[22], CARDS[26], CARDS[28]],
 };
 
@@ -324,7 +324,10 @@ function ActiveCardsRow({
     <section className="h-pv-active" aria-label={`Active cards (${cards.length}/${MAX_ACTIVE_CARDS})`}>
       <ul className="h-active-cards">
         {slots.map((card, index) => (
-          <li key={card?.id ?? `empty-${index}`} className="h-active-card">
+          <li
+            key={card?.id ?? `empty-${index}`}
+            className={`h-active-card ${card ? "" : "is-empty"}`}
+          >
             {card ? (
               <button
                 type="button"
@@ -335,7 +338,7 @@ function ActiveCardsRow({
                 <CardPreview card={card} placed={byId.get(card.id) ?? 0} width={96} />
               </button>
             ) : (
-              <span className="h-card-slot">Card</span>
+              <span className="h-card-slot" aria-label={`Empty active card slot ${index + 1}`} />
             )}
           </li>
         ))}
@@ -355,47 +358,42 @@ function InactiveCardsPager({
   const safeIndex = cards.length === 0 ? 0 : ((index % cards.length) + cards.length) % cards.length;
   const card = cards[safeIndex];
 
+  if (!card) return null;
+
   return (
-    <section className="h-zone h-accent-card h-pv-inactive" aria-label="Inactive cards">
-      <h2 className="h-section-title">Inactive</h2>
-      {card ? (
-        <>
-          <div className="h-inactive-card">
-            <button
-              type="button"
-              className="h-card-hit"
-              onClick={() => onOpenCard(card)}
-              aria-label={`Expand ${card.name}`}
-            >
-              <CardPreview card={card} width={88} />
-            </button>
-          </div>
-          <div className="h-inactive-pager">
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm"
-              aria-label="Previous inactive card"
-              disabled={cards.length < 2}
-              onClick={() => setIndex((n) => n - 1)}
-            >
-              ‹
-            </button>
-            <span className="h-inactive-count">
-              {safeIndex + 1}/{cards.length}
-            </span>
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm"
-              aria-label="Next inactive card"
-              disabled={cards.length < 2}
-              onClick={() => setIndex((n) => n + 1)}
-            >
-              ›
-            </button>
-          </div>
-        </>
-      ) : (
-        <p className="small text-muted mb-0">No inactive cards.</p>
+    <section className="h-pv-inactive" aria-label="Inactive cards">
+      <div className="h-inactive-card">
+        <button
+          type="button"
+          className="h-card-hit"
+          onClick={() => onOpenCard(card)}
+          aria-label={`Expand ${card.name}`}
+        >
+          <CardPreview card={card} width={100} />
+        </button>
+      </div>
+      {cards.length > 1 && (
+        <div className="h-inactive-pager">
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm"
+            aria-label="Previous inactive card"
+            onClick={() => setIndex((n) => n - 1)}
+          >
+            ‹
+          </button>
+          <span className="h-inactive-count">
+            {safeIndex + 1}/{cards.length}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm"
+            aria-label="Next inactive card"
+            onClick={() => setIndex((n) => n + 1)}
+          >
+            ›
+          </button>
+        </div>
       )}
     </section>
   );
@@ -541,19 +539,23 @@ export default function PlayerTestPage() {
         />
         <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
         <LogChat />
-        <section className="h-pv-map" aria-label={`${viewed.name} map`}>
-          <div className="h-pv-map-frame">
-            <PlayerMap
-              board={viewed.board}
-              cubes={viewed.cubes}
-              removeMode={false}
-              canPlaceAt={null}
-              onPlace={() => {}}
-              onRemove={() => {}}
-            />
-          </div>
-        </section>
-        <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
+        <div className="h-pv-map-row">
+          <section className="h-pv-map" aria-label={`${viewed.name} map`}>
+            <div className="h-pv-map-frame">
+              <PlayerMap
+                board={viewed.board}
+                cubes={viewed.cubes}
+                removeMode={false}
+                canPlaceAt={null}
+                onPlace={() => {}}
+                onRemove={() => {}}
+              />
+            </div>
+          </section>
+          {viewed.inactive.length > 0 && (
+            <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
+          )}
+        </div>
         <PlayerPicker
           players={players.map((p) => p.id)}
           selected={viewing}
