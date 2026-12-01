@@ -158,7 +158,6 @@ const DISK_STACK_STEP = 7;
 function CenterPanel() {
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
-      <h2 className="h-section-title">Center</h2>
       <div className="h-center-body">
         <div className="h-center-fit">
           <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
