@@ -3,7 +3,7 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import CardPreview from "@/components/CardPreview";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
-import { cardPoints, CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
+import { CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
 import { emptyBoard, type Board, type HexId } from "@/lib/board";
 import { usePlayer } from "@/lib/player";
 import { scoreBoard, type CardProgress } from "@/lib/scoring";
@@ -94,7 +94,7 @@ const STARTER_CHAT = [
 type Count = 1 | 2 | 3 | 4;
 type Place = "bottom" | "top" | "left" | "right";
 
-/** Seat chrome stays upright for player 1; maps match player 1's orientation (not rotated per seat). */
+/** Seat chrome stays upright; maps face player 1. Local active cards use the bottom-right panel. */
 function Seat({
   name,
   local = false,
@@ -108,7 +108,7 @@ function Seat({
   board: Board;
   cubes: ReadonlyMap<HexId, number>;
   place: Place;
-  /** Opponent seats keep cards above the board; the local seat uses the Active cards panel. */
+  /** Opponent seats keep cards above the board; the local seat uses Active cards. */
   cards?: AnimalCard[];
 }) {
   return (
@@ -219,15 +219,7 @@ function ActiveCardsPanel({
             const cubes = byId.get(card.id) ?? 0;
             return (
               <li key={card.id} className="h-active-card">
-                <CardPreview card={card} placed={cubes} width={96} />
-                <div className="h-active-card-meta">
-                  <div className="fw-semibold">
-                    {card.id}. {card.name}
-                  </div>
-                  <div className="small text-muted">
-                    {cubes}/{card.points.length} cubes · {cardPoints(card, cubes)} pts
-                  </div>
-                </div>
+                <CardPreview card={card} placed={cubes} width={120} />
               </li>
             );
           })}
@@ -239,7 +231,7 @@ function ActiveCardsPanel({
   );
 }
 
-/** Sample center-supply stacks: three tokens per slot (Harmonies round choices). */
+/** Demo center-supply stacks (3 tokens per round-choice slot). */
 const CENTER_SUPPLY: TokenType[][] = [
   ["mountain", "mountain", "tree"],
   ["river", "field", "trunk"],
@@ -248,10 +240,16 @@ const CENTER_SUPPLY: TokenType[][] = [
   ["field", "mountain", "building"],
 ];
 
-/**
- * Five slot centers as a regular pointy-top pentagon matching the outer shape.
- * Center (100, 97.6), radius 48 → equal chord spacing (~56.4) between neighbors.
- */
+/** Face-up animal cards offered this round (not the same as seat active cards). */
+const AVAILABLE_CARDS: AnimalCard[] = [
+  CARDS[1],
+  CARDS[7],
+  CARDS[12],
+  CARDS[20],
+  CARDS[25],
+];
+
+/** Regular pointy-top pentagon: center (100, 97.6), radius 48. */
 const SLOT_CENTERS: [number, number][] = [
   [100, 49.6],
   [145.7, 82.8],
@@ -272,44 +270,52 @@ const TRIANGLE_OFFSETS: [number, number][] = [
 function CenterPanel() {
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
-      <h2 className="h-section-title">Center</h2>
-      <div className="h-center-fit">
-        <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
-          <polygon
-            points="100,8 184,68 156,172 44,172 16,68"
-            fill="var(--h-cream)"
-            stroke="var(--h-teal-dark)"
-            strokeWidth="6"
-            strokeLinejoin="round"
-          />
-          {SLOT_CENTERS.map(([cx, cy], index) => {
-            const stack = CENTER_SUPPLY[index] ?? [];
-            return (
-              <g key={index}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={SLOT_RADIUS}
-                  fill="#fff"
-                  stroke="var(--h-teal)"
-                  strokeWidth="3"
-                />
-                {stack.map((token, layer) => {
-                  const [dx, dy] = TRIANGLE_OFFSETS[layer] ?? [0, 0];
-                  return (
-                    <circle
-                      key={`${token}-${layer}`}
-                      cx={cx + dx}
-                      cy={cy + dy}
-                      r={DISK_RADIUS}
-                      fill={TOKENS[token].color}
-                    />
-                  );
-                })}
-              </g>
-            );
-          })}
-        </svg>
+      <div className="h-center-body">
+        <div className="h-center-fit">
+          <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
+            <polygon
+              points="100,8 184,68 156,172 44,172 16,68"
+              fill="var(--h-cream)"
+              stroke="var(--h-teal-dark)"
+              strokeWidth="6"
+              strokeLinejoin="round"
+            />
+            {SLOT_CENTERS.map(([cx, cy], index) => {
+              const stack = CENTER_SUPPLY[index] ?? [];
+              return (
+                <g key={index}>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={SLOT_RADIUS}
+                    fill="#fff"
+                    stroke="var(--h-teal)"
+                    strokeWidth="3"
+                  />
+                  {stack.map((token, layer) => {
+                    const [dx, dy] = TRIANGLE_OFFSETS[layer] ?? [0, 0];
+                    return (
+                      <circle
+                        key={`${token}-${layer}`}
+                        cx={cx + dx}
+                        cy={cy + dy}
+                        r={DISK_RADIUS}
+                        fill={TOKENS[token].color}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+        <ul className="h-center-offer" aria-label="Available cards">
+          {AVAILABLE_CARDS.map((card) => (
+            <li key={card.id} className="h-center-offer-card">
+              <CardPreview card={card} width={64} />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

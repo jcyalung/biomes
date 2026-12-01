@@ -384,23 +384,24 @@ a.h-ribbon:hover {
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.56fr) minmax(0, 0.72fr);
   gap: 0.35rem;
   overflow: hidden;
   --seat-chrome: 3.5rem;
 }
 
+/* Center row ≈ seat row so the pentagon can approach player-map size. */
 .h-table-1 {
-  grid-template-rows: auto minmax(0, 0.58fr) minmax(0, 1.45fr);
+  grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1.25fr);
 }
 
 .h-table-2 {
-  grid-template-rows: minmax(0, 0.95fr) minmax(3.2rem, 0.34fr) minmax(0, 1.32fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr);
 }
 
 .h-table-3 {
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.5fr) minmax(0, 0.78fr);
-  grid-template-rows: auto minmax(0, 0.7fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr) minmax(0, 0.7fr);
+  grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1.2fr);
 }
 
 /* Four seats: top + left + right + local bottom around the center supply. */
@@ -414,12 +415,39 @@ a.h-ribbon:hover {
 .h-zone-center { grid-area: 2 / 2; }
 .h-log-stack { grid-area: 3 / 1; }
 .h-zone-cards { grid-area: 3 / 3; }
+.h-zone-score { grid-area: 3 / 3; }
 
+/* Top corners hug content; Round keeps room for tokens + score. */
 .h-table-1 .h-zone-turn,
+.h-table-3 .h-zone-turn {
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
+  padding-top: 0.25rem;
+  padding-bottom: 0.3rem;
+}
+
 .h-table-1 .h-zone-round,
-.h-table-3 .h-zone-turn,
 .h-table-3 .h-zone-round {
-  min-height: 7.5rem;
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
+  padding-top: 0.25rem;
+  padding-bottom: 0.35rem;
+}
+
+.h-zone-score {
+  align-self: start;
+  height: fit-content;
+  max-height: 50%;
+}
+
+/* Bottom-right active cards fill the corner (replaces Tokens/score). */
+.h-zone-cards {
+  align-self: stretch;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
 }
 
 /* Top row shares space with an opponent seat — keep turn/round compact. */
@@ -477,12 +505,12 @@ a.h-ribbon:hover {
 }
 
 .h-turn-name {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: auto;
-  margin-bottom: auto;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .h-round-body {
@@ -495,9 +523,11 @@ a.h-ribbon:hover {
 
 .h-round-value {
   flex: 0 0 auto;
-  font-size: clamp(1.45rem, 5.5cqh, 2.1rem);
+  font-size: clamp(1.2rem, 4cqh, 1.65rem);
   line-height: 1;
-  min-width: 1.4rem;
+  min-width: 1.2rem;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .h-round-stats {
@@ -542,45 +572,34 @@ a.h-ribbon:hover {
 }
 
 .h-active-cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 0.35rem;
 }
 
 .h-active-card {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  justify-content: center;
   min-width: 0;
+  min-height: 0;
 }
 
 .h-active-card svg {
   display: block;
-  flex-shrink: 0;
-  width: auto !important;
-  height: clamp(2.6rem, 18cqh, 3.6rem) !important;
-  max-width: 42%;
+  width: 100% !important;
+  height: auto !important;
+  max-height: min(100%, 7.5rem);
 }
 
-.h-active-card-meta {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.h-active-card-meta .fw-semibold {
-  font-size: 0.82rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* Snap log + chat to the bottom-left corner; 65% ≈ prior half-height + 30%. */
 .h-log-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
   min-width: 0;
   min-height: 0;
-  /* Snap to the bottom-left of the corner cell; 65% ≈ prior half-height + 30%. */
   align-self: end;
   justify-self: start;
   width: 100%;
@@ -590,6 +609,10 @@ a.h-ribbon:hover {
 
 .h-log-stack .h-zone {
   flex: 1 1 0;
+  min-height: 0;
+}
+
+.h-log-stack .h-zone-scroll {
   min-height: 0;
 }
 
@@ -614,11 +637,24 @@ a.h-ribbon:hover {
   font-size: 0.75rem;
 }
 
+/* Fill the center grid cell so the pentagon can track player-map scale. */
 .h-zone-center {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 16rem);
-  height: min(100%, 15rem);
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.h-center-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .h-center-fit {
@@ -627,6 +663,7 @@ a.h-ribbon:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 .h-center-fit svg {
@@ -637,6 +674,63 @@ a.h-ribbon:hover {
   max-height: 100%;
 }
 
+/* Round card offer sits under the pentagon; keep the supply free of an outer box. */
+.h-center-offer {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.15rem 0.05rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 28rem;
+  border-top: 2px dashed rgb(43 168 162 / 40%);
+}
+
+.h-center-offer-card {
+  flex: 0 1 auto;
+  min-width: 0;
+  border-radius: var(--h-radius-md);
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease;
+}
+
+.h-center-offer-card:hover,
+.h-center-offer-card:focus-within {
+  transform: translateY(-0.18rem);
+  box-shadow: var(--h-glow-gold);
+}
+
+.h-center-offer-card svg {
+  display: block;
+  width: auto !important;
+  height: clamp(2.6rem, 11cqh, 4.1rem) !important;
+  max-width: 100%;
+}
+
+.h-score-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.h-score-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  margin: 0 0 0.28rem;
+}
+
+.h-score-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .h-seat {
   container-type: size;
   position: relative;
@@ -644,6 +738,12 @@ a.h-ribbon:hover {
   min-height: 0;
   width: 100%;
   height: 100%;
+  --seat-map-scale: 1;
+}
+
+/* Other players’ maps render at 80% of the local seat’s map scale. */
+.h-seat.is-opponent {
+  --seat-map-scale: 0.8;
 }
 
 .h-seat.is-top { grid-area: 1 / 2; }
@@ -716,7 +816,11 @@ a.h-ribbon:hover {
 .h-seat.is-top .h-seat-stack,
 .h-seat.is-left .h-seat-stack,
 .h-seat.is-right .h-seat-stack {
-  width: min(100cqw, calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h)));
+  width: min(
+    calc(100cqw * var(--seat-map-scale)),
+    calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h) * var(--seat-map-scale))
+  );
+  height: calc(100% * var(--seat-map-scale));
 }
 
 .h-seat.is-bottom .h-seat-rot,
