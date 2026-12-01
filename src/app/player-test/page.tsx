@@ -537,21 +537,23 @@ export default function PlayerTestPage() {
           onPlaceToken={placeToken}
           onEndTurn={endTurn}
         />
-        <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
         <LogChat />
-        <div className="h-pv-map-row">
-          <section className="h-pv-map" aria-label={`${viewed.name} map`}>
-            <div className="h-pv-map-frame">
-              <PlayerMap
-                board={viewed.board}
-                cubes={viewed.cubes}
-                removeMode={false}
-                canPlaceAt={null}
-                onPlace={() => {}}
-                onRemove={() => {}}
-              />
-            </div>
-          </section>
+        <div className="h-pv-stage">
+          <div className="h-pv-map-block">
+            <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
+            <section className="h-pv-map" aria-label={`${viewed.name} map`}>
+              <div className="h-pv-map-frame">
+                <PlayerMap
+                  board={viewed.board}
+                  cubes={viewed.cubes}
+                  removeMode={false}
+                  canPlaceAt={null}
+                  onPlace={() => {}}
+                  onRemove={() => {}}
+                />
+              </div>
+            </section>
+          </div>
           {viewed.inactive.length > 0 && (
             <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
           )}
