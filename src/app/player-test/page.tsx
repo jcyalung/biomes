@@ -262,8 +262,12 @@ const SLOT_CENTERS: [number, number][] = [
 
 const SLOT_RADIUS = 24;
 const DISK_RADIUS = 9;
-/** Vertical step between stacked flat disks inside a slot. */
-const DISK_STACK_STEP = 7;
+/** Pointy-top equilateral offsets from the slot center (fits 3 disks in r=24). */
+const TRIANGLE_OFFSETS: [number, number][] = [
+  [0, -7.5],
+  [-6.5, 4.3],
+  [6.5, 4.3],
+];
 
 function CenterPanel() {
   return (
@@ -280,7 +284,6 @@ function CenterPanel() {
           />
           {SLOT_CENTERS.map(([cx, cy], index) => {
             const stack = CENTER_SUPPLY[index] ?? [];
-            const stackTop = cy - ((stack.length - 1) * DISK_STACK_STEP) / 2;
             return (
               <g key={index}>
                 <circle
@@ -291,15 +294,18 @@ function CenterPanel() {
                   stroke="var(--h-teal)"
                   strokeWidth="3"
                 />
-                {stack.map((token, layer) => (
-                  <circle
-                    key={`${token}-${layer}`}
-                    cx={cx}
-                    cy={stackTop + layer * DISK_STACK_STEP}
-                    r={DISK_RADIUS}
-                    fill={TOKENS[token].color}
-                  />
-                ))}
+                {stack.map((token, layer) => {
+                  const [dx, dy] = TRIANGLE_OFFSETS[layer] ?? [0, 0];
+                  return (
+                    <circle
+                      key={`${token}-${layer}`}
+                      cx={cx + dx}
+                      cy={cy + dy}
+                      r={DISK_RADIUS}
+                      fill={TOKENS[token].color}
+                    />
+                  );
+                })}
               </g>
             );
           })}
