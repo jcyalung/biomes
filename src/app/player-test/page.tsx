@@ -539,8 +539,8 @@ export default function PlayerTestPage() {
         />
         <LogChat />
         <div className="h-pv-stage">
-          <div className="h-pv-map-block">
-            <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
+          <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
+          <div className="h-pv-board-row">
             <section className="h-pv-map" aria-label={`${viewed.name} map`}>
               <div className="h-pv-map-frame">
                 <PlayerMap
@@ -553,10 +553,10 @@ export default function PlayerTestPage() {
                 />
               </div>
             </section>
+            {viewed.inactive.length > 0 && (
+              <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
+            )}
           </div>
-          {viewed.inactive.length > 0 && (
-            <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
-          )}
         </div>
         <PlayerPicker
           players={players.map((p) => p.id)}
