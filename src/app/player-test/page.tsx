@@ -369,7 +369,7 @@ function InactiveCardsPager({
           onClick={() => onOpenCard(card)}
           aria-label={`Expand ${card.name}`}
         >
-          <CardPreview card={card} width={100} />
+          <CardPreview card={card} width={88} />
         </button>
       </div>
       {cards.length > 1 && (
@@ -541,7 +541,13 @@ export default function PlayerTestPage() {
         <div className="h-pv-stage">
           <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
           <div className="h-pv-board-row">
-            <div className="h-pv-board-cluster">
+            <div
+              className={`h-pv-board-cluster${viewed.inactive.length > 0 ? " has-inactive" : ""}`}
+            >
+              {/* Mirror inactive width so the map stays centered under active cards. */}
+              {viewed.inactive.length > 0 && (
+                <div className="h-pv-inactive-spacer" aria-hidden="true" />
+              )}
               <section className="h-pv-map" aria-label={`${viewed.name} map`}>
                 <div className="h-pv-map-frame">
                   <PlayerMap
