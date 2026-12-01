@@ -369,14 +369,14 @@ function InactiveCardsPager({
           onClick={() => onOpenCard(card)}
           aria-label={`Expand ${card.name}`}
         >
-          <CardPreview card={card} width={100} />
+          <CardPreview card={card} width={88} />
         </button>
       </div>
       {cards.length > 1 && (
         <div className="h-inactive-pager">
           <button
             type="button"
-            className="btn btn-outline-primary btn-sm"
+            className="h-inactive-nav"
             aria-label="Previous inactive card"
             onClick={() => setIndex((n) => n - 1)}
           >
@@ -387,7 +387,7 @@ function InactiveCardsPager({
           </span>
           <button
             type="button"
-            className="btn btn-outline-primary btn-sm"
+            className="h-inactive-nav"
             aria-label="Next inactive card"
             onClick={() => setIndex((n) => n + 1)}
           >
@@ -539,24 +539,32 @@ export default function PlayerTestPage() {
         />
         <LogChat />
         <div className="h-pv-stage">
-          <div className="h-pv-map-block">
-            <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
-            <section className="h-pv-map" aria-label={`${viewed.name} map`}>
-              <div className="h-pv-map-frame">
-                <PlayerMap
-                  board={viewed.board}
-                  cubes={viewed.cubes}
-                  removeMode={false}
-                  canPlaceAt={null}
-                  onPlace={() => {}}
-                  onRemove={() => {}}
-                />
-              </div>
-            </section>
+          <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
+          <div className="h-pv-board-row">
+            <div
+              className={`h-pv-board-cluster${viewed.inactive.length > 0 ? " has-inactive" : ""}`}
+            >
+              {/* Mirror inactive width so the map stays centered under active cards. */}
+              {viewed.inactive.length > 0 && (
+                <div className="h-pv-inactive-spacer" aria-hidden="true" />
+              )}
+              <section className="h-pv-map" aria-label={`${viewed.name} map`}>
+                <div className="h-pv-map-frame">
+                  <PlayerMap
+                    board={viewed.board}
+                    cubes={viewed.cubes}
+                    removeMode={false}
+                    canPlaceAt={null}
+                    onPlace={() => {}}
+                    onRemove={() => {}}
+                  />
+                </div>
+              </section>
+              {viewed.inactive.length > 0 && (
+                <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
+              )}
+            </div>
           </div>
-          {viewed.inactive.length > 0 && (
-            <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
-          )}
         </div>
         <PlayerPicker
           players={players.map((p) => p.id)}
