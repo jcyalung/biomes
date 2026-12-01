@@ -133,6 +133,15 @@ const CENTER_SUPPLY: TokenType[][] = [
   ["field", "mountain", "building"],
 ];
 
+/** Face-up animal cards offered this round (not the same as seat active cards). */
+const AVAILABLE_CARDS: AnimalCard[] = [
+  CARDS[1],
+  CARDS[7],
+  CARDS[12],
+  CARDS[20],
+  CARDS[25],
+];
+
 /** Regular pointy-top pentagon: center (100, 97.6), radius 48. */
 const SLOT_CENTERS: [number, number][] = [
   [100, 49.6],
@@ -150,41 +159,50 @@ function CenterPanel() {
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
       <h2 className="h-section-title">Center</h2>
-      <div className="h-center-fit">
-        <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
-          <polygon
-            points="100,8 184,68 156,172 44,172 16,68"
-            fill="var(--h-cream)"
-            stroke="var(--h-teal-dark)"
-            strokeWidth="6"
-            strokeLinejoin="round"
-          />
-          {SLOT_CENTERS.map(([cx, cy], index) => {
-            const stack = CENTER_SUPPLY[index] ?? [];
-            const stackTop = cy - ((stack.length - 1) * DISK_STACK_STEP) / 2;
-            return (
-              <g key={index}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={SLOT_RADIUS}
-                  fill="#fff"
-                  stroke="var(--h-teal)"
-                  strokeWidth="3"
-                />
-                {stack.map((token, layer) => (
+      <div className="h-center-body">
+        <div className="h-center-fit">
+          <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
+            <polygon
+              points="100,8 184,68 156,172 44,172 16,68"
+              fill="var(--h-cream)"
+              stroke="var(--h-teal-dark)"
+              strokeWidth="6"
+              strokeLinejoin="round"
+            />
+            {SLOT_CENTERS.map(([cx, cy], index) => {
+              const stack = CENTER_SUPPLY[index] ?? [];
+              const stackTop = cy - ((stack.length - 1) * DISK_STACK_STEP) / 2;
+              return (
+                <g key={index}>
                   <circle
-                    key={`${token}-${layer}`}
                     cx={cx}
-                    cy={stackTop + layer * DISK_STACK_STEP}
-                    r={DISK_RADIUS}
-                    fill={TOKENS[token].color}
+                    cy={cy}
+                    r={SLOT_RADIUS}
+                    fill="#fff"
+                    stroke="var(--h-teal)"
+                    strokeWidth="3"
                   />
-                ))}
-              </g>
-            );
-          })}
-        </svg>
+                  {stack.map((token, layer) => (
+                    <circle
+                      key={`${token}-${layer}`}
+                      cx={cx}
+                      cy={stackTop + layer * DISK_STACK_STEP}
+                      r={DISK_RADIUS}
+                      fill={TOKENS[token].color}
+                    />
+                  ))}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+        <ul className="h-center-offer" aria-label="Available cards">
+          {AVAILABLE_CARDS.map((card) => (
+            <li key={card.id} className="h-center-offer-card">
+              <CardPreview card={card} width={64} />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
