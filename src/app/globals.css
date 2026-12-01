@@ -738,12 +738,6 @@ a.h-ribbon:hover {
   min-height: 0;
   width: 100%;
   height: 100%;
-  --seat-map-scale: 1;
-}
-
-/* Other players’ maps render at 80% of the local seat’s map scale. */
-.h-seat.is-opponent {
-  --seat-map-scale: 0.8;
 }
 
 .h-seat.is-top { grid-area: 1 / 2; }
@@ -811,16 +805,13 @@ a.h-ribbon:hover {
   min-height: 0;
 }
 
-/* All seats share player 1's upright map orientation (facing player 1). */
+/* All seats share the same map size and player 1's upright orientation. */
 .h-seat.is-bottom .h-seat-stack,
 .h-seat.is-top .h-seat-stack,
 .h-seat.is-left .h-seat-stack,
 .h-seat.is-right .h-seat-stack {
-  width: min(
-    calc(100cqw * var(--seat-map-scale)),
-    calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h) * var(--seat-map-scale))
-  );
-  height: calc(100% * var(--seat-map-scale));
+  width: min(100cqw, calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h)));
+  height: 100%;
 }
 
 .h-seat.is-bottom .h-seat-rot,
