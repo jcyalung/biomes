@@ -48,10 +48,11 @@ const hexCenter = (col: number, row: number) => ({
   y: OFFSET_Y + STACK_PAD + ROW_STEP / 2 + row * ROW_STEP + (col % 2 === 1 ? ROW_STEP / 2 : 0),
 });
 
+/** Rounded so server and browser trig results render the same attribute. */
 const hexPoints = (cx: number, cy: number, r: number) =>
   Array.from({ length: 6 }, (_, i) => {
     const angle = (Math.PI / 3) * i;
-    return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`;
+    return `${(cx + r * Math.cos(angle)).toFixed(2)},${(cy + r * Math.sin(angle)).toFixed(2)}`;
   }).join(" ");
 
 const HEX_HALF_H = (Math.sqrt(3) / 2) * (R - 4);
