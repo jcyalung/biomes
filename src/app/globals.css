@@ -571,29 +571,29 @@ a.h-ribbon:hover {
   margin-bottom: auto;
 }
 
-/* Sidescroll of ~2 cards; each card is --seat-card-size (60% of local map). */
+/* Local active cards: 2×2 grid; each card targets --seat-card-size (60% of map). */
 .h-active-cards {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  justify-items: center;
   align-items: center;
   gap: 0.35rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  width: min(100%, calc(2 * var(--seat-card-size, 7.5rem) + 0.35rem));
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   max-width: 100%;
+  overflow: auto;
 }
 
 .h-active-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: var(--seat-card-size, 7.5rem);
+  width: min(100%, var(--seat-card-size, 7.5rem));
   min-width: 0;
   min-height: 0;
-  scroll-snap-align: start;
 }
 
 .h-active-card svg {
@@ -601,7 +601,7 @@ a.h-ribbon:hover {
   width: 100% !important;
   height: auto !important;
   max-width: none !important;
-  max-height: none !important;
+  max-height: 100% !important;
 }
 
 /* Snap log + chat to the bottom-left corner; 65% ≈ prior half-height + 30%. */

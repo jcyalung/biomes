@@ -221,7 +221,7 @@ function ActiveCardsPanel({
 }: {
   cards: AnimalCard[];
   progress: CardProgress[];
-  /** Pixel width matching 60% of the local player map. */
+  /** Target pixel width matching 60% of the local player map (capped by the 2×2 cell). */
   cardSize: number;
 }) {
   const byId = new Map(progress.map((p) => [p.cardId, p.cubes]));
@@ -232,7 +232,7 @@ function ActiveCardsPanel({
       </h2>
       {cards.length > 0 ? (
         <ul
-          className="h-zone-scroll h-active-cards"
+          className="h-active-cards"
           style={{ "--seat-card-size": `${cardSize}px` } as CSSProperties}
         >
           {cards.map((card) => {
