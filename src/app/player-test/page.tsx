@@ -288,20 +288,9 @@ const TRIANGLE_OFFSETS: [number, number][] = [
 ];
 
 function CenterPanel() {
-  const split = Math.ceil(AVAILABLE_CARDS.length / 2);
-  const leftCards = AVAILABLE_CARDS.slice(0, split);
-  const rightCards = AVAILABLE_CARDS.slice(split);
-
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
       <div className="h-center-body">
-        <ul className="h-center-offer is-left" aria-label="Available cards, left">
-          {leftCards.map((card) => (
-            <li key={card.id} className="h-center-offer-card">
-              <CardPreview card={card} width={72} />
-            </li>
-          ))}
-        </ul>
         <div className="h-center-fit">
           <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
             <polygon
@@ -340,8 +329,8 @@ function CenterPanel() {
             })}
           </svg>
         </div>
-        <ul className="h-center-offer is-right" aria-label="Available cards, right">
-          {rightCards.map((card) => (
+        <ul className="h-center-offer" aria-label="Available cards">
+          {AVAILABLE_CARDS.map((card) => (
             <li key={card.id} className="h-center-offer-card">
               <CardPreview card={card} width={72} />
             </li>
