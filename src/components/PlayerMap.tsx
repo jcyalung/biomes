@@ -4,9 +4,10 @@ import { useState } from "react";
 import { getHex, HEXES, type Board, type Hex, type HexId } from "@/lib/board";
 import { CUBE, MAX_STACK_HEIGHT, TOKENS } from "@/lib/tokens";
 
-const R = 50;
+/** Larger hex radius so the honeycomb reads clearly in the player view. */
+const R = 58;
 const ROW_STEP = Math.sqrt(3) * R;
-const PADDING = 24;
+const PADDING = 14;
 const TOKEN_W = R * 1.25;
 const TOKEN_H = TOKEN_W * (92 / 142);
 /** Distance between a token's top and bottom faces (65 of the image's 92 units), plus a visible gap. */
@@ -27,11 +28,11 @@ const cubeTop = (cy: number, stackSize: number) =>
 const stackTop = (cy: number, stackSize: number, hasCube: boolean) =>
   hasCube ? cubeTop(cy, stackSize) : tokenTop(cy, stackSize - 1);
 
-/** Room above/below so the tallest stack (3 tokens and a cube) is not clipped. */
+/** Room above so the tallest stack (3 tokens and a cube) is not clipped. */
 const STACK_PAD = PADDING + Math.max(0, -stackTop(0, MAX_STACK_HEIGHT, true) - ROW_STEP / 2);
 const CONTENT_WIDTH = 8 * R + PADDING * 2;
-const CONTENT_HEIGHT = 5 * ROW_STEP + STACK_PAD * 2;
-/** Square board: match the taller content axis, then center the hex grid. */
+/** Prefer hex width for the square so hexes fill the board; keep stack headroom on top. */
+const CONTENT_HEIGHT = 5 * ROW_STEP + STACK_PAD + PADDING;
 const SIZE = Math.max(CONTENT_WIDTH, CONTENT_HEIGHT);
 const WIDTH = SIZE;
 const HEIGHT = SIZE;

@@ -30,8 +30,8 @@
   --h-glow-gold: 0 2px 10px rgb(255 210 63 / 40%);
   --h-glow-sky: 0 2px 8px rgb(93 173 226 / 30%);
   --h-shadow-focus: 0 0 0 4px rgb(43 168 162 / 15%);
-  --map-w: 594.214;
-  --map-h: 594.214;
+  --map-w: 594.992;
+  --map-h: 594.992;
 
   --bs-body-bg: var(--h-surface);
   --bs-body-color: var(--h-ink);
@@ -389,7 +389,7 @@ a.h-ribbon:hover {
     minmax(0, 1.7fr)
     minmax(6.5rem, 0.48fr)
     minmax(5.5rem, 0.42fr);
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.35fr);
+  grid-template-rows: minmax(0, 0.85fr) auto minmax(0, 1.65fr);
   gap: 0.45rem;
   overflow: hidden;
 }
@@ -491,6 +491,96 @@ a.h-ribbon:hover {
   gap: 0.65rem;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.h-round-body-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.h-round-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.h-round-left {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--h-teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-token-hand {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.h-token-hand-item {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.35rem;
+  background: rgb(255 255 255 / 55%);
+  border-radius: var(--h-radius-md);
+}
+
+.h-token-hand-item img {
+  display: block;
+  width: 48px;
+  height: auto;
+  justify-self: center;
+}
+
+.h-token-hand-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h-token-hand-count {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--h-teal-dark);
+}
+
+.h-card-hit {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.h-card-hit:focus-visible {
+  outline: 2px solid var(--h-teal);
+  outline-offset: 2px;
+}
+
+.h-card-popout {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.h-card-popout svg {
+  max-width: min(100%, 22rem);
+  height: auto;
 }
 
 .h-round-stats {
