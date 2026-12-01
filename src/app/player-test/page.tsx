@@ -119,7 +119,7 @@ function Seat({
   board: Board;
   cubes: ReadonlyMap<HexId, number>;
   place: Place;
-  /** Opponent seats keep cards above the board; the local seat uses Active cards. */
+  /** Opponent seats keep cards to the right of the board; the local seat uses Active cards. */
   cards?: AnimalCard[];
   stackRef?: Ref<HTMLDivElement>;
 }) {
@@ -127,15 +127,6 @@ function Seat({
     <section className={`h-seat is-${place} ${local ? "is-local" : "is-opponent"}`} aria-label={name}>
       <div className="h-seat-rot">
         <div className="h-seat-stack" ref={stackRef}>
-          {cards.length > 0 && (
-            <div className="h-seat-cards" aria-label={`${name} cards`}>
-              {cards.map((card) => (
-                <div key={card.id} className="h-seat-card">
-                  <CardPreview card={card} width={120} />
-                </div>
-              ))}
-            </div>
-          )}
           <div className="h-seat-board">
             <PlayerMap
               board={board}
@@ -152,6 +143,15 @@ function Seat({
             </span>
             {local && <span className="h-you">You</span>}
           </p>
+          {cards.length > 0 && (
+            <div className="h-seat-cards" aria-label={`${name} cards`}>
+              {cards.map((card) => (
+                <div key={card.id} className="h-seat-card">
+                  <CardPreview card={card} width={120} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

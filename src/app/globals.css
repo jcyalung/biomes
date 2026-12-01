@@ -762,6 +762,7 @@ a.h-ribbon:hover {
 .h-seat.is-bottom { grid-area: 3 / 2; }
 
 .h-seat-name {
+  grid-area: name;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -824,13 +825,29 @@ a.h-ribbon:hover {
   container-name: seat-stack;
 }
 
-/* All seats share the same map size and player 1's upright orientation. */
+/* All seats share the same map sizing and player 1's upright orientation. */
 .h-seat.is-bottom .h-seat-stack,
 .h-seat.is-top .h-seat-stack,
 .h-seat.is-left .h-seat-stack,
 .h-seat.is-right .h-seat-stack {
   width: min(100cqw, calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h)));
   height: 100%;
+}
+
+/* Opponents with cards: map + name | vertical card strip (60% of map width). */
+.h-seat.is-opponent .h-seat-stack:has(.h-seat-cards) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "board cards"
+    "name cards";
+  align-items: stretch;
+  gap: 0.15rem 0.35rem;
+  width: min(
+    100cqw,
+    calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h) * 1.6)
+  );
 }
 
 .h-seat.is-bottom .h-seat-rot,
@@ -841,29 +858,30 @@ a.h-ribbon:hover {
   inset: 0;
 }
 
-/* Opponent cards overlay the top of the map: sidescroll of 2 at 60% map width. */
+/* Vertical scroll of ~2 cards to the right of the player map. */
 .h-seat-cards {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
+  grid-area: cards;
+  align-self: center;
+  justify-self: stretch;
   display: flex;
+  flex-direction: column;
   justify-content: flex-start;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0.35rem;
-  width: min(100%, calc(2 * 60cqw + 0.35rem));
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
+  container-type: inline-size;
+  max-height: calc(2 * 100cqw + 0.35rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
 }
 
 .h-seat-card {
   flex: 0 0 auto;
-  width: 60cqw;
+  width: 100%;
   scroll-snap-align: start;
 }
 
@@ -876,6 +894,7 @@ a.h-ribbon:hover {
 }
 
 .h-seat-board {
+  grid-area: board;
   container-type: size;
   position: relative;
   flex: 1 1 auto;
