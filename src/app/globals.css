@@ -922,7 +922,7 @@ a.h-ribbon:hover {
 }
 
 .h-inactive-nav:hover {
-  background: var(--h-teal-light, #e6f4f2);
+  background: var(--h-teal-bg);
 }
 
 .h-inactive-nav:focus-visible {
