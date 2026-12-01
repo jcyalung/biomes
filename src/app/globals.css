@@ -580,10 +580,17 @@ a.h-ribbon:hover {
   gap: 0.25rem;
   min-width: 0;
   min-height: 0;
+  /* Snap to the bottom-left of the corner cell; 65% ≈ prior half-height + 30%. */
+  align-self: end;
+  justify-self: start;
+  width: 100%;
+  height: 65%;
+  max-height: 65%;
 }
 
 .h-log-stack .h-zone {
   flex: 1 1 0;
+  min-height: 0;
 }
 
 .h-chat-form {
