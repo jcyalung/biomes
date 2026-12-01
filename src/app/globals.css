@@ -1,0 +1,6 @@
+/* Tailwind is disabled while the UI uses Bootstrap; uncomment to re-enable. */
+/* @import "tailwindcss"; */
+
+body {
+  background: #f5efe3;
+}

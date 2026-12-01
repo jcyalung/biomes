@@ -11,6 +11,7 @@ Tokens can be placed in any location on the player map, but with restrictions.
     - river (blue token)
     - trunk (brown token)
 These tokens make up structures.
+A cube can be placed on a token if a layout specified by the card is fulfilled. Once a cube is placed, the player may not add another cube or token on top of that token.
 
 # Structures
 ## Tree
