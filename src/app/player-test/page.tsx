@@ -6,7 +6,7 @@ import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
 import { CARDS, type AnimalCard } from "@/lib/cards";
 import { emptyBoard, type Board, type HexId } from "@/lib/board";
 import { usePlayer } from "@/lib/player";
-import type { TokenType } from "@/lib/tokens";
+import { TOKENS, type TokenType } from "@/lib/tokens";
 
 const mapVars = {
   "--map-w": MAP_WIDTH,
@@ -124,6 +124,28 @@ function Seat({
   );
 }
 
+/** Demo center-supply stacks (3 tokens per round-choice slot). */
+const CENTER_SUPPLY: TokenType[][] = [
+  ["mountain", "mountain", "tree"],
+  ["river", "field", "trunk"],
+  ["building", "building", "field"],
+  ["tree", "trunk", "river"],
+  ["field", "mountain", "building"],
+];
+
+/** Regular pointy-top pentagon: center (100, 97.6), radius 48. */
+const SLOT_CENTERS: [number, number][] = [
+  [100, 49.6],
+  [145.7, 82.8],
+  [128.2, 136.4],
+  [71.8, 136.4],
+  [54.3, 82.8],
+];
+
+const SLOT_RADIUS = 24;
+const DISK_RADIUS = 9;
+const DISK_STACK_STEP = 7;
+
 function CenterPanel() {
   return (
     <section className="h-zone h-zone-center" aria-label="Center panel">
@@ -137,29 +159,37 @@ function CenterPanel() {
             strokeWidth="6"
             strokeLinejoin="round"
           />
-          {[
-            [78, 62],
-            [128, 62],
-            [152, 112],
-            [100, 146],
-            [48, 112],
-          ].map(([cx, cy], index) => (
-            <g key={index}>
-              <circle cx={cx} cy={cy} r="24" fill="#fff" stroke="var(--h-teal)" strokeWidth="3" />
-              {index === 4 && (
-                <g>
-                  <rect x="38" y="100" width="20" height="7" rx="2" fill="var(--h-teal-light)" />
-                  <rect x="38" y="109" width="20" height="7" rx="2" fill="var(--h-teal)" />
-                  <rect x="38" y="118" width="20" height="7" rx="2" fill="var(--h-teal-dark)" />
-                </g>
-              )}
-            </g>
-          ))}
+          {SLOT_CENTERS.map(([cx, cy], index) => {
+            const stack = CENTER_SUPPLY[index] ?? [];
+            const stackTop = cy - ((stack.length - 1) * DISK_STACK_STEP) / 2;
+            return (
+              <g key={index}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={SLOT_RADIUS}
+                  fill="#fff"
+                  stroke="var(--h-teal)"
+                  strokeWidth="3"
+                />
+                {stack.map((token, layer) => (
+                  <circle
+                    key={`${token}-${layer}`}
+                    cx={cx}
+                    cy={stackTop + layer * DISK_STACK_STEP}
+                    r={DISK_RADIUS}
+                    fill={TOKENS[token].color}
+                  />
+                ))}
+              </g>
+            );
+          })}
         </svg>
       </div>
     </section>
   );
 }
+
 
 function TextChat() {
   const [lines, setLines] = useState(STARTER_CHAT);
