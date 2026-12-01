@@ -411,11 +411,9 @@ a.h-ribbon:hover {
 .h-zone-cards { grid-area: 3 / 3; }
 .h-zone-score { grid-area: 3 / 3; }
 
-/* Top corners hug their title + value; no empty vertical stretch. */
+/* Top corners hug content; Round keeps room for tokens + score. */
 .h-table-1 .h-zone-turn,
-.h-table-1 .h-zone-round,
-.h-table-3 .h-zone-turn,
-.h-table-3 .h-zone-round {
+.h-table-3 .h-zone-turn {
   min-height: 0;
   height: fit-content;
   align-self: start;
@@ -423,11 +421,27 @@ a.h-ribbon:hover {
   padding-bottom: 0.3rem;
 }
 
-.h-zone-score,
-.h-zone-cards {
+.h-table-1 .h-zone-round,
+.h-table-3 .h-zone-round {
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
+  padding-top: 0.25rem;
+  padding-bottom: 0.35rem;
+}
+
+.h-zone-score {
   align-self: start;
   height: fit-content;
   max-height: 50%;
+}
+
+/* Bottom-right active cards fill the corner (replaces Tokens/score). */
+.h-zone-cards {
+  align-self: stretch;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
 }
 
 .h-zone {
