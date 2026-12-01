@@ -384,23 +384,24 @@ a.h-ribbon:hover {
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.56fr) minmax(0, 0.72fr);
   gap: 0.35rem;
   overflow: hidden;
   --seat-chrome: 3.5rem;
 }
 
+/* Center row ≈ seat row so the pentagon can approach player-map size. */
 .h-table-1 {
-  grid-template-rows: auto minmax(0, 0.58fr) minmax(0, 1.45fr);
+  grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1.25fr);
 }
 
 .h-table-2 {
-  grid-template-rows: minmax(0, 0.95fr) minmax(3.2rem, 0.34fr) minmax(0, 1.32fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr);
 }
 
 .h-table-3 {
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.5fr) minmax(0, 0.78fr);
-  grid-template-rows: auto minmax(0, 0.7fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr) minmax(0, 0.7fr);
+  grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1.2fr);
 }
 
 .h-zone-turn { grid-area: 1 / 1; }
@@ -410,11 +411,23 @@ a.h-ribbon:hover {
 .h-zone-cards { grid-area: 3 / 3; }
 .h-zone-score { grid-area: 3 / 3; }
 
+/* Top corners hug their title + value; no empty vertical stretch. */
 .h-table-1 .h-zone-turn,
 .h-table-1 .h-zone-round,
 .h-table-3 .h-zone-turn,
 .h-table-3 .h-zone-round {
-  min-height: 7.5rem;
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
+  padding-top: 0.25rem;
+  padding-bottom: 0.3rem;
+}
+
+.h-zone-score,
+.h-zone-cards {
+  align-self: start;
+  height: fit-content;
+  max-height: 50%;
 }
 
 .h-zone {
@@ -462,12 +475,12 @@ a.h-ribbon:hover {
 }
 
 .h-turn-name {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: auto;
-  margin-bottom: auto;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .h-round-body {
@@ -480,9 +493,11 @@ a.h-ribbon:hover {
 
 .h-round-value {
   flex: 0 0 auto;
-  font-size: clamp(1.45rem, 5.5cqh, 2.1rem);
+  font-size: clamp(1.2rem, 4cqh, 1.65rem);
   line-height: 1;
-  min-width: 1.4rem;
+  min-width: 1.2rem;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .h-round-stats {
@@ -559,16 +574,25 @@ a.h-ribbon:hover {
   white-space: nowrap;
 }
 
+/* Log + chat share half the bottom-left cell (each ~¼ of the former full stack). */
 .h-log-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
   min-width: 0;
   min-height: 0;
+  align-self: start;
+  height: 50%;
+  max-height: 50%;
 }
 
 .h-log-stack .h-zone {
   flex: 1 1 0;
+  min-height: 0;
+}
+
+.h-log-stack .h-zone-scroll {
+  min-height: 0;
 }
 
 .h-chat-form {
@@ -592,11 +616,15 @@ a.h-ribbon:hover {
   font-size: 0.75rem;
 }
 
+/* Fill the center grid cell so the pentagon can track player-map scale. */
 .h-zone-center {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 22rem);
-  height: min(100%, 17.5rem);
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
 }
 
 .h-center-body {
@@ -605,7 +633,7 @@ a.h-ribbon:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
 .h-center-fit {
@@ -629,13 +657,14 @@ a.h-ribbon:hover {
 .h-center-offer {
   list-style: none;
   margin: 0;
-  padding: 0.2rem 0.15rem 0.05rem;
+  padding: 0.25rem 0.15rem 0.05rem;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 0.28rem;
+  gap: 0.35rem;
   flex: 0 0 auto;
   width: 100%;
+  max-width: 28rem;
   border-top: 2px dashed rgb(43 168 162 / 40%);
 }
 
@@ -655,7 +684,7 @@ a.h-ribbon:hover {
 .h-center-offer-card svg {
   display: block;
   width: auto !important;
-  height: clamp(2.35rem, 28%, 3.35rem) !important;
+  height: clamp(2.6rem, 11cqh, 4.1rem) !important;
   max-width: 100%;
 }
 
