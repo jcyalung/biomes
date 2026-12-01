@@ -21,6 +21,7 @@ export interface CardCell extends Axial {
 
 export interface AnimalCard {
   id: number;
+  name: string;
   /** Offsets are relative to the cube cell at (0, 0); see `Axial` for directions. */
   cells: CardCell[];
   /** Points for 1, 2, 3... cubes placed; its length is the number of cubes on the card. */
@@ -43,11 +44,13 @@ type CellSpec = [q: number, r: number, pattern: CellPattern];
 
 const card = (
   id: number,
+  name: string,
   cubePattern: CellPattern,
   others: CellSpec[],
   points: number[],
 ): AnimalCard => ({
   id,
+  name,
   cells: [
     { q: 0, r: 0, pattern: cubePattern, cube: true },
     ...others.map(([q, r, pattern]) => ({ q, r, pattern })),
@@ -80,48 +83,54 @@ const CROWN = (p: CellPattern): CellSpec[] => [
 
 /** The 32 animal cards from LowVisionCards.pdf, numbered page by page, left to right, top to bottom. */
 export const CARDS: AnimalCard[] = [
-  card(1, R, LINE_3(T3, R), [4, 9, 15]),
-  card(2, R, LINE_3(T1, T1), [5, 10, 16]),
-  card(3, R, LEFT_PAIR(M1, M1), [4, 10, 16]),
-  card(4, R, LINE_2(T1), [2, 4, 6, 10, 15]),
-  card(5, R, LINE_2(M3), [3, 6, 10, 15]),
-  card(6, R, LINE_2(B), [2, 4, 8, 13]),
+  card(1, "Crocodile", R, LINE_3(T3, R), [4, 9, 15]),
+  card(2, "Otter", R, LINE_3(T1, T1), [5, 10, 16]),
+  card(3, "Horseshoe crab", R, LEFT_PAIR(M1, M1), [4, 10, 16]),
+  card(4, "Frog", R, LINE_2(T1), [2, 4, 6, 10, 15]),
+  card(5, "Sardine", R, LINE_2(M3), [3, 6, 10, 15]),
+  card(6, "Duck", R, LINE_2(B), [2, 4, 8, 13]),
 
-  card(7, B, TENT(F, F), [5, 10, 17]),
-  card(8, B, LINE_3(F, F), [5, 10, 16]),
-  card(9, R, LEFT_PAIR(F, F), [4, 10, 16]),
-  card(10, B, TENT(R, R), [5, 10, 17]),
-  card(11, B, LINE_2(T3), [4, 9, 15]),
-  card(12, B, LEFT_PAIR(T2, T2), [5, 12]),
+  card(7, "Mouse", B, TENT(F, F), [5, 10, 17]),
+  card(8, "Gecko", B, LINE_3(F, F), [5, 10, 16]),
+  card(9, "Flamingo", R, LEFT_PAIR(F, F), [4, 10, 16]),
+  card(10, "Peacock", B, TENT(R, R), [5, 10, 17]),
+  card(11, "Squirrel", B, LINE_2(T3), [4, 9, 15]),
+  card(12, "Porcupine", B, LEFT_PAIR(T2, T2), [5, 12]),
 
-  card(13, M2, LEFT_PAIR(R, R), [5, 11]),
-  card(14, T3, LEFT_PAIR(F, F), [4, 10, 16]),
-  card(15, T3, TENT(R, R), [5, 11, 18]),
-  card(16, M1, TENT(R, R), [4, 10, 16]),
-  card(17, M1, LINE_2(T3), [3, 6, 10, 15]),
-  card(18, M1, LINE_3(F, M1), [4, 9, 16]),
+  card(13, "Snow monkey", M2, LEFT_PAIR(R, R), [5, 11]),
+  card(14, "Wolf", T3, LEFT_PAIR(F, F), [4, 10, 16]),
+  card(15, "Tree swallow", T3, TENT(R, R), [5, 11, 18]),
+  card(16, "Penguin", M1, TENT(R, R), [4, 10, 16]),
+  card(17, "Bat", M1, LINE_2(T3), [3, 6, 10, 15]),
+  card(18, "Fox", M1, LINE_3(F, M1), [4, 9, 16]),
 
-  card(19, F, LINE_3(M2, F), [5, 12]),
-  card(20, F, TENT(B, B), [4, 9]),
-  card(21, M3, LINE_2(F), [5, 11]),
-  card(22, F, TENT(T2, T2), [5, 10, 17]),
-  card(23, F, LINE_2(T1), [2, 5, 8, 12, 17]),
-  card(24, M1, LINE_2(F), [2, 5, 9, 14]),
+  card(19, "Llama", F, LINE_3(M2, F), [5, 12]),
+  card(20, "Crow", F, TENT(B, B), [4, 9]),
+  card(21, "Bohemian waxwing", M3, LINE_2(F), [5, 11]),
+  card(22, "Snow fox", F, TENT(T2, T2), [5, 10, 17]),
+  card(23, "Ladybug", F, LINE_2(T1), [2, 5, 8, 12, 17]),
+  card(24, "Meerkat", M1, LINE_2(F), [2, 5, 9, 14]),
 
-  card(25, T2, CROWN(F), [8, 18]),
-  card(26, T1, LEFT_PAIR(M2, M2), [5, 11]),
-  card(27, T2, LEFT_PAIR(R, R), [4, 9, 14]),
-  card(28, T1, LINE_3(B, T1), [5, 10, 17]),
-  card(29, T2, LINE_2(B), [4, 8, 13]),
-  card(30, T2, LINE_2(T1), [3, 6, 10, 15]),
+  card(25, "Bee", T2, CROWN(F), [8, 18]),
+  card(26, "Brown bear", T1, LEFT_PAIR(M2, M2), [5, 11]),
+  card(27, "Parrot", T2, LEFT_PAIR(R, R), [4, 9, 14]),
+  card(28, "Rabbit", T1, LINE_3(B, T1), [5, 10, 17]),
+  card(29, "Hog", T2, LINE_2(B), [4, 8, 13]),
+  card(30, "Koala", T2, LINE_2(T1), [3, 6, 10, 15]),
 
-  card(31, F, CROWN(R), [6, 12]),
-  card(32, F, LINE_3(T2, T2), [5, 11]),
+  card(31, "Raccoon", F, CROWN(R), [6, 12]),
+  card(32, "Panther", F, LINE_3(T2, T2), [5, 11]),
 ];
 
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 
 export const getCard = (id: number): AnimalCard => CARD_BY_ID.get(id)!;
+
+/** The token the cube must sit on, which sets the colour band on the card. */
+export const cubeToken = (c: AnimalCard): TokenType => {
+  const { pattern } = c.cells.find((cell) => cell.cube)!;
+  return pattern === "anyBuilding" ? "building" : pattern[pattern.length - 1];
+};
 
 export const cardPoints = (c: AnimalCard, cubesPlaced: number): number =>
   cubesPlaced > 0 ? c.points[Math.min(cubesPlaced, c.points.length) - 1] : 0;
@@ -176,7 +185,7 @@ export function canPlaceCube(
     return { ok: false, reason: "A cube is already on this token." };
   }
   if (!layoutMatchesAt(board, c, hex)) {
-    return { ok: false, reason: `Card ${c.id}'s layout is not on the map around this hex.` };
+    return { ok: false, reason: `The ${c.name} layout is not on the map around this hex.` };
   }
   return { ok: true };
 }
