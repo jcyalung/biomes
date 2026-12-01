@@ -298,7 +298,7 @@ function SupplyPanel({ onOpenCard }: { onOpenCard: (card: AnimalCard) => void })
                 onClick={() => onOpenCard(card)}
                 aria-label={`Expand ${card.name}`}
               >
-                <CardPreview card={card} width={72} />
+                <CardPreview card={card} width={100} />
               </button>
             </li>
           ))}
