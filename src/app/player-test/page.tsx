@@ -376,7 +376,7 @@ function InactiveCardsPager({
         <div className="h-inactive-pager">
           <button
             type="button"
-            className="btn btn-outline-primary btn-sm"
+            className="h-inactive-nav"
             aria-label="Previous inactive card"
             onClick={() => setIndex((n) => n - 1)}
           >
@@ -387,7 +387,7 @@ function InactiveCardsPager({
           </span>
           <button
             type="button"
-            className="btn btn-outline-primary btn-sm"
+            className="h-inactive-nav"
             aria-label="Next inactive card"
             onClick={() => setIndex((n) => n + 1)}
           >
