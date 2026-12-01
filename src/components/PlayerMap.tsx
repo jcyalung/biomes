@@ -27,18 +27,24 @@ const cubeTop = (cy: number, stackSize: number) =>
 const stackTop = (cy: number, stackSize: number, hasCube: boolean) =>
   hasCube ? cubeTop(cy, stackSize) : tokenTop(cy, stackSize - 1);
 
-/** Extra room above the top row so the tallest stack (3 tokens and a cube) is not clipped. */
-const TOP_PADDING = PADDING + Math.max(0, -stackTop(0, MAX_STACK_HEIGHT, true) - ROW_STEP / 2);
-const WIDTH = 8 * R + PADDING * 2;
-const HEIGHT = 5 * ROW_STEP + TOP_PADDING + PADDING;
+/** Room above/below so the tallest stack (3 tokens and a cube) is not clipped. */
+const STACK_PAD = PADDING + Math.max(0, -stackTop(0, MAX_STACK_HEIGHT, true) - ROW_STEP / 2);
+const CONTENT_WIDTH = 8 * R + PADDING * 2;
+const CONTENT_HEIGHT = 5 * ROW_STEP + STACK_PAD * 2;
+/** Square board: match the taller content axis, then center the hex grid. */
+const SIZE = Math.max(CONTENT_WIDTH, CONTENT_HEIGHT);
+const WIDTH = SIZE;
+const HEIGHT = SIZE;
+const OFFSET_X = (SIZE - CONTENT_WIDTH) / 2;
+const OFFSET_Y = (SIZE - CONTENT_HEIGHT) / 2;
 
 /** ViewBox size, so seating and the map test can scale the board to the viewport. */
 export const MAP_WIDTH = WIDTH;
 export const MAP_HEIGHT = HEIGHT;
 
 const hexCenter = (col: number, row: number) => ({
-  x: PADDING + R + col * 1.5 * R,
-  y: TOP_PADDING + ROW_STEP / 2 + row * ROW_STEP + (col % 2 === 1 ? ROW_STEP / 2 : 0),
+  x: OFFSET_X + PADDING + R + col * 1.5 * R,
+  y: OFFSET_Y + STACK_PAD + ROW_STEP / 2 + row * ROW_STEP + (col % 2 === 1 ? ROW_STEP / 2 : 0),
 });
 
 const hexPoints = (cx: number, cy: number, r: number) =>
