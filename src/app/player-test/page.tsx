@@ -3,7 +3,7 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import CardPreview from "@/components/CardPreview";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
-import { cardPoints, CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
+import { CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
 import { emptyBoard, type Board, type HexId } from "@/lib/board";
 import { usePlayer } from "@/lib/player";
 import { scoreBoard, type CardProgress } from "@/lib/scoring";
@@ -209,15 +209,7 @@ function ActiveCardsPanel({
             const cubes = byId.get(card.id) ?? 0;
             return (
               <li key={card.id} className="h-active-card">
-                <CardPreview card={card} placed={cubes} width={96} />
-                <div className="h-active-card-meta">
-                  <div className="fw-semibold">
-                    {card.id}. {card.name}
-                  </div>
-                  <div className="small text-muted">
-                    {cubes}/{card.points.length} cubes · {cardPoints(card, cubes)} pts
-                  </div>
-                </div>
+                <CardPreview card={card} placed={cubes} width={120} />
               </li>
             );
           })}
