@@ -1,15 +1,13 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
-  type Ref,
 } from "react";
 import CardPreview from "@/components/CardPreview";
+import Modal from "@/components/Modal";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
 import { CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
 import { emptyBoard, type Board, type HexId } from "@/lib/board";
@@ -17,8 +15,8 @@ import { usePlayer } from "@/lib/player";
 import { scoreBoard, type CardProgress } from "@/lib/scoring";
 import { TOKENS, type TokenType } from "@/lib/tokens";
 
-/** Same per-turn token budget as map-test / Harmonies rules. */
-const TOKENS_PER_TURN = 3;
+/** Demo nature tokens drawn for this turn (place up to three). */
+const TURN_HAND: TokenType[] = ["tree", "mountain", "river"];
 
 const mapVars = {
   "--map-w": MAP_WIDTH,
@@ -26,6 +24,8 @@ const mapVars = {
 } as CSSProperties;
 
 const NO_CUBES = new Map<HexId, number>();
+
+type PlayerId = 1 | 2 | 3 | 4;
 
 function withTokens(placements: [HexId, TokenType[]][]): Board {
   const board = emptyBoard();
@@ -65,14 +65,41 @@ const BOARD_4 = withTokens([
   ["c3r1", ["field"]],
 ]);
 
-const CUBES_1 = new Map<HexId, number>([["c2r2", 1]]);
+const CUBES: Record<PlayerId, ReadonlyMap<HexId, number>> = {
+  1: new Map([["c2r2", 1]]),
+  2: NO_CUBES,
+  3: NO_CUBES,
+  4: NO_CUBES,
+};
 
-/** Sample animal cards. Local player's active cards live in the bottom-right panel. */
-const SEAT_CARDS: Record<1 | 2 | 3 | 4, AnimalCard[]> = {
+const BOARDS: Record<PlayerId, Board> = {
+  1: BOARD_1,
+  2: BOARD_2,
+  3: BOARD_3,
+  4: BOARD_4,
+};
+
+/** Active animal cards per player (shown above the selected map). */
+const ACTIVE_CARDS: Record<PlayerId, AnimalCard[]> = {
   1: [CARDS[0], CARDS[3], CARDS[5], CARDS[8]],
   2: [CARDS[6], CARDS[9], CARDS[11]],
   3: [CARDS[18], CARDS[24], CARDS[27]],
   4: [CARDS[12], CARDS[15], CARDS[21]],
+};
+
+/** Completed / inactive cards for the paginator beside the map. */
+const INACTIVE_CARDS: Record<PlayerId, AnimalCard[]> = {
+  1: [CARDS[2], CARDS[4], CARDS[10]],
+  2: [CARDS[13], CARDS[16]],
+  3: [],
+  4: [CARDS[14], CARDS[22], CARDS[26], CARDS[28]],
+};
+
+const PLAYER_NAMES: Record<PlayerId, string> = {
+  1: "Player 1",
+  2: "Player 2",
+  3: "Player 3",
+  4: "Player 4",
 };
 
 function progressFor(cards: AnimalCard[], cubes: ReadonlyMap<HexId, number>): CardProgress[] {
@@ -99,99 +126,110 @@ const STARTER_CHAT = [
   { author: "Player 1", text: "Cube is on the grove." },
 ];
 
-type Count = 1 | 2 | 3 | 4;
-type Place = "bottom" | "top" | "left" | "right";
+/** Demo center-supply stacks (3 tokens per round-choice slot). */
+const CENTER_SUPPLY: TokenType[][] = [
+  ["mountain", "mountain", "tree"],
+  ["river", "field", "trunk"],
+  ["building", "building", "field"],
+  ["tree", "trunk", "river"],
+  ["field", "mountain", "building"],
+];
 
-/** Card display size as a fraction of the player map width. */
-const CARD_FROM_MAP = 0.6;
+/** Face-up animal cards offered this round. */
+const AVAILABLE_CARDS: AnimalCard[] = [
+  CARDS[1],
+  CARDS[7],
+  CARDS[12],
+  CARDS[20],
+  CARDS[25],
+];
 
-function Seat({
-  name,
-  local = false,
-  board,
-  cubes,
-  place,
-  cards = [],
-  stackRef,
+/** Five slots on a circle (mockup disc; Harmonies supply size). */
+const SLOT_CENTERS: [number, number][] = Array.from({ length: 5 }, (_, i) => {
+  const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+  return [100 + 52 * Math.cos(angle), 100 + 52 * Math.sin(angle)];
+});
+
+const SLOT_RADIUS = 22;
+const DISK_RADIUS = 8;
+const TRIANGLE_OFFSETS: [number, number][] = [
+  [0, -6.5],
+  [-5.5, 3.8],
+  [5.5, 3.8],
+];
+
+function Leaderboard({
+  entries,
 }: {
-  name: string;
-  local?: boolean;
-  board: Board;
-  cubes: ReadonlyMap<HexId, number>;
-  place: Place;
-  /** Opponent seats keep cards to the right of the board; the local seat uses Active cards. */
-  cards?: AnimalCard[];
-  stackRef?: Ref<HTMLDivElement>;
+  entries: { id: PlayerId; name: string; score: number }[];
 }) {
   return (
-    <section className={`h-seat is-${place} ${local ? "is-local" : "is-opponent"}`} aria-label={name}>
-      <div className="h-seat-rot">
-        <div className="h-seat-stack" ref={stackRef}>
-          <div className="h-seat-board">
-            <PlayerMap
-              board={board}
-              cubes={cubes}
-              removeMode={false}
-              canPlaceAt={null}
-              onPlace={() => {}}
-              onRemove={() => {}}
-            />
-          </div>
-          <p className="h-seat-name">
-            <span className="h-seat-name-text" title={name}>
-              {name}
-            </span>
-            {local && <span className="h-you">You</span>}
-          </p>
-          {cards.length > 0 && (
-            <div className="h-seat-cards" aria-label={`${name} cards`}>
-              {cards.map((card) => (
-                <div key={card.id} className="h-seat-card">
-                  <CardPreview card={card} width={120} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+    <section className="h-zone h-accent-gold h-pv-leaderboard" aria-label="Leaderboard">
+      <h2 className="h-section-title">Leaderboard</h2>
+      <ol className="h-zone-scroll h-leaderboard">
+        {entries.map((entry, index) => (
+          <li key={entry.id}>
+            <span className="h-leaderboard-rank">{index + 1}</span>
+            <span className="h-leaderboard-name">{entry.name}</span>
+            <b className="h-leaderboard-score">{entry.score}</b>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
+function countTokens(tokens: TokenType[]): { type: TokenType; count: number }[] {
+  const counts = new Map<TokenType, number>();
+  for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
+  return [...counts.entries()].map(([type, count]) => ({ type, count }));
+}
+
 function RoundPanel({
   round,
-  tokensLeft,
-  tokensPerTurn,
-  score,
+  hand,
+  placedThisTurn,
   isYourTurn,
   onPlaceToken,
   onEndTurn,
 }: {
   round: number;
-  tokensLeft: number;
-  tokensPerTurn: number;
-  score: number;
+  hand: TokenType[];
+  placedThisTurn: number;
   isYourTurn: boolean;
   onPlaceToken: () => void;
   onEndTurn: () => void;
 }) {
+  const remaining = hand.slice(placedThisTurn);
+  const groups = countTokens(remaining);
+  const tokensLeft = remaining.length;
+
   return (
-    <section className="h-zone h-accent-gold h-zone-round" aria-label="Round">
-      <h2 className="h-section-title">Round</h2>
-      <div className="h-round-body">
-        <p className="h-round-value">{round}</p>
+    <section className="h-zone h-accent-gold h-pv-round" aria-label="Tokens to place / round">
+      <h2 className="h-section-title">Tokens to place / round</h2>
+      <div className="h-round-body h-round-body-stack">
+        <div className="h-round-heading">
+          <p className="h-round-value">{round}</p>
+          <span className="h-round-left">
+            {tokensLeft}/{hand.length} left
+          </span>
+        </div>
         {isYourTurn ? (
-          <div className="h-round-stats">
-            <div className="h-round-stat">
-              <span>Tokens to place</span>
-              <b>
-                {tokensLeft}/{tokensPerTurn}
-              </b>
-            </div>
-            <div className="h-round-stat">
-              <span>Score</span>
-              <b>{score}</b>
-            </div>
+          <>
+            <ul className="h-token-hand" aria-label="Tokens to place">
+              {groups.length > 0 ? (
+                groups.map(({ type, count }) => (
+                  <li key={type} className="h-token-hand-item">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={TOKENS[type].image} alt="" width={48} height={31} />
+                    <span className="h-token-hand-label">{TOKENS[type].label}</span>
+                    <b className="h-token-hand-count">×{count}</b>
+                  </li>
+                ))
+              ) : (
+                <li className="small text-muted mb-0">All tokens placed.</li>
+              )}
+            </ul>
             <div className="h-round-actions">
               <button
                 type="button"
@@ -205,7 +243,7 @@ function RoundPanel({
                 End turn
               </button>
             </div>
-          </div>
+          </>
         ) : (
           <p className="h-round-waiting small text-muted mb-0">Waiting for the table…</p>
         )}
@@ -214,92 +252,14 @@ function RoundPanel({
   );
 }
 
-function ActiveCardsPanel({
-  cards,
-  progress,
-  cardSize,
-}: {
-  cards: AnimalCard[];
-  progress: CardProgress[];
-  /** Target pixel width matching 60% of the local player map (capped by the 2×2 cell). */
-  cardSize: number;
-}) {
-  const byId = new Map(progress.map((p) => [p.cardId, p.cubes]));
+function SupplyPanel({ onOpenCard }: { onOpenCard: (card: AnimalCard) => void }) {
   return (
-    <section className="h-zone h-accent-card h-zone-cards" aria-label="Active cards">
-      <h2 className="h-section-title">
-        Active cards ({cards.length}/{MAX_ACTIVE_CARDS})
-      </h2>
-      {cards.length > 0 ? (
-        <ul
-          className="h-active-cards"
-          style={{ "--seat-card-size": `${cardSize}px` } as CSSProperties}
-        >
-          {cards.map((card) => {
-            const cubes = byId.get(card.id) ?? 0;
-            return (
-              <li key={card.id} className="h-active-card">
-                <CardPreview card={card} placed={cubes} width={cardSize} />
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="small text-muted mb-0">Take a card to place its cubes.</p>
-      )}
-    </section>
-  );
-}
-
-/** Demo center-supply stacks (3 tokens per round-choice slot). */
-const CENTER_SUPPLY: TokenType[][] = [
-  ["mountain", "mountain", "tree"],
-  ["river", "field", "trunk"],
-  ["building", "building", "field"],
-  ["tree", "trunk", "river"],
-  ["field", "mountain", "building"],
-];
-
-/** Face-up animal cards offered this round (not the same as seat active cards). */
-const AVAILABLE_CARDS: AnimalCard[] = [
-  CARDS[1],
-  CARDS[7],
-  CARDS[12],
-  CARDS[20],
-  CARDS[25],
-];
-
-/** Regular pointy-top pentagon: center (100, 97.6), radius 48. */
-const SLOT_CENTERS: [number, number][] = [
-  [100, 49.6],
-  [145.7, 82.8],
-  [128.2, 136.4],
-  [71.8, 136.4],
-  [54.3, 82.8],
-];
-
-const SLOT_RADIUS = 24;
-const DISK_RADIUS = 9;
-/** Pointy-top equilateral offsets from the slot center (fits 3 disks in r=24). */
-const TRIANGLE_OFFSETS: [number, number][] = [
-  [0, -7.5],
-  [-6.5, 4.3],
-  [6.5, 4.3],
-];
-
-function CenterPanel() {
-  return (
-    <section className="h-zone h-zone-center" aria-label="Center panel">
-      <div className="h-center-body">
-        <div className="h-center-fit">
-          <svg viewBox="0 0 200 186" role="img" aria-label="Five nature-token spaces">
-            <polygon
-              points="100,8 184,68 156,172 44,172 16,68"
-              fill="var(--h-cream)"
-              stroke="var(--h-teal-dark)"
-              strokeWidth="6"
-              strokeLinejoin="round"
-            />
+    <section className="h-zone h-pv-supply" aria-label="Center supply">
+      <div className="h-supply-row">
+        <div className="h-supply-disc">
+          <svg viewBox="0 0 200 200" role="img" aria-label="Nature-token supply">
+            <circle cx="100" cy="100" r="92" fill="#8b5a2b" />
+            <circle cx="100" cy="100" r="78" fill="#a66b35" />
             {SLOT_CENTERS.map(([cx, cy], index) => {
               const stack = CENTER_SUPPLY[index] ?? [];
               return (
@@ -308,8 +268,8 @@ function CenterPanel() {
                     cx={cx}
                     cy={cy}
                     r={SLOT_RADIUS}
-                    fill="#fff"
-                    stroke="var(--h-teal)"
+                    fill="#f3d5a3"
+                    stroke="#6e4520"
                     strokeWidth="3"
                   />
                   {stack.map((token, layer) => {
@@ -332,7 +292,14 @@ function CenterPanel() {
         <ul className="h-center-offer" aria-label="Available cards">
           {AVAILABLE_CARDS.map((card) => (
             <li key={card.id} className="h-center-offer-card">
-              <CardPreview card={card} width={72} />
+              <button
+                type="button"
+                className="h-card-hit"
+                onClick={() => onOpenCard(card)}
+                aria-label={`Expand ${card.name}`}
+              >
+                <CardPreview card={card} width={100} />
+              </button>
             </li>
           ))}
         </ul>
@@ -341,7 +308,124 @@ function CenterPanel() {
   );
 }
 
-function TextChat() {
+function ActiveCardsRow({
+  cards,
+  progress,
+  onOpenCard,
+}: {
+  cards: AnimalCard[];
+  progress: CardProgress[];
+  onOpenCard: (card: AnimalCard) => void;
+}) {
+  const byId = new Map(progress.map((p) => [p.cardId, p.cubes]));
+  const slots = Array.from({ length: MAX_ACTIVE_CARDS }, (_, i) => cards[i] ?? null);
+
+  return (
+    <section className="h-pv-active" aria-label={`Active cards (${cards.length}/${MAX_ACTIVE_CARDS})`}>
+      <ul className="h-active-cards">
+        {slots.map((card, index) => (
+          <li
+            key={card?.id ?? `empty-${index}`}
+            className={`h-active-card ${card ? "" : "is-empty"}`}
+          >
+            {card ? (
+              <button
+                type="button"
+                className="h-card-hit"
+                onClick={() => onOpenCard(card)}
+                aria-label={`Expand ${card.name}`}
+              >
+                <CardPreview card={card} placed={byId.get(card.id) ?? 0} width={96} />
+              </button>
+            ) : (
+              <span className="h-card-slot" aria-label={`Empty active card slot ${index + 1}`} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function InactiveCardsPager({
+  cards,
+  onOpenCard,
+}: {
+  cards: AnimalCard[];
+  onOpenCard: (card: AnimalCard) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const safeIndex = cards.length === 0 ? 0 : ((index % cards.length) + cards.length) % cards.length;
+  const card = cards[safeIndex];
+
+  if (!card) return null;
+
+  return (
+    <section className="h-pv-inactive" aria-label="Inactive cards">
+      <div className="h-inactive-card">
+        <button
+          type="button"
+          className="h-card-hit"
+          onClick={() => onOpenCard(card)}
+          aria-label={`Expand ${card.name}`}
+        >
+          <CardPreview card={card} width={100} />
+        </button>
+      </div>
+      {cards.length > 1 && (
+        <div className="h-inactive-pager">
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm"
+            aria-label="Previous inactive card"
+            onClick={() => setIndex((n) => n - 1)}
+          >
+            ‹
+          </button>
+          <span className="h-inactive-count">
+            {safeIndex + 1}/{cards.length}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm"
+            aria-label="Next inactive card"
+            onClick={() => setIndex((n) => n + 1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PlayerPicker({
+  players,
+  selected,
+  onSelect,
+}: {
+  players: PlayerId[];
+  selected: PlayerId;
+  onSelect: (id: PlayerId) => void;
+}) {
+  return (
+    <nav className="h-pv-players" aria-label="Player view">
+      {players.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className={`h-player-pick ${selected === id ? "is-selected" : ""}`}
+          aria-pressed={selected === id}
+          onClick={() => onSelect(id)}
+        >
+          {PLAYER_NAMES[id]}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function LogChat() {
   const [lines, setLines] = useState(STARTER_CHAT);
   const [draft, setDraft] = useState("");
 
@@ -354,171 +438,151 @@ function TextChat() {
   };
 
   return (
-    <section className="h-zone h-accent-coral" aria-label="Text chat">
-      <h2 className="h-section-title">Text chat</h2>
-      <ul className="h-zone-scroll h-feed">
-        {lines.map((line, index) => (
-          <li key={`${line.author}-${index}`}>
-            <b>{line.author}</b> {line.text}
-          </li>
-        ))}
-      </ul>
-      <form className="h-chat-form" onSubmit={send}>
-        <input
-          className="form-control"
-          aria-label="Message"
-          value={draft}
-          placeholder="Message the table…"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button type="submit" className="btn btn-primary btn-sm">
-          Send
-        </button>
-      </form>
-    </section>
+    <div className="h-pv-log">
+      <section className="h-zone h-accent-card" aria-label="Game log">
+        <h2 className="h-section-title">Game log</h2>
+        <ul className="h-zone-scroll h-feed">
+          {LOG_LINES.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
+      <section className="h-zone h-accent-coral" aria-label="Text chat">
+        <h2 className="h-section-title">Text chat</h2>
+        <ul className="h-zone-scroll h-feed">
+          {lines.map((line, index) => (
+            <li key={`${line.author}-${index}`}>
+              <b>{line.author}</b> {line.text}
+            </li>
+          ))}
+        </ul>
+        <form className="h-chat-form" onSubmit={send}>
+          <input
+            className="form-control"
+            aria-label="Message"
+            value={draft}
+            placeholder="Message the table…"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button type="submit" className="btn btn-primary btn-sm">
+            Send
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }
 
 export default function PlayerTestPage() {
   const player = usePlayer();
-  const [count, setCount] = useState<Count>(1);
+  const [viewing, setViewing] = useState<PlayerId>(1);
   const [round, setRound] = useState(2);
-  /** Demo mid-turn: one of three tokens already placed. */
   const [placedThisTurn, setPlacedThisTurn] = useState(1);
-  const [cardSize, setCardSize] = useState(120);
-  const localStackRef = useRef<HTMLDivElement>(null);
+  const [hand, setHand] = useState<TokenType[]>(TURN_HAND);
+  const [expandedCard, setExpandedCard] = useState<AnimalCard | null>(null);
   const you = player?.name ?? "Player 1";
-  const isYourTurn = true;
+  const isYourTurn = viewing === 1;
 
-  const activeCards = SEAT_CARDS[1];
-  const progress = useMemo(() => progressFor(activeCards, CUBES_1), [activeCards]);
-  const score = useMemo(() => scoreBoard(BOARD_1, progress).total, [progress]);
-  const tokensLeft = TOKENS_PER_TURN - placedThisTurn;
+  const players = ([1, 2, 3, 4] as const).map((id) => ({
+    id,
+    name: id === 1 ? you : PLAYER_NAMES[id],
+    board: BOARDS[id],
+    cubes: CUBES[id],
+    active: ACTIVE_CARDS[id],
+    inactive: INACTIVE_CARDS[id],
+  }));
 
-  useEffect(() => {
-    const el = localStackRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const sync = () => setCardSize(Math.max(48, Math.round(el.clientWidth * CARD_FROM_MAP)));
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [count]);
+  const leaderboard = useMemo(() => {
+    const entries = ([1, 2, 3, 4] as const).map((id) => {
+      const progress = progressFor(ACTIVE_CARDS[id], CUBES[id]);
+      return {
+        id,
+        name: id === 1 ? you : PLAYER_NAMES[id],
+        score: scoreBoard(BOARDS[id], progress).total,
+      };
+    });
+    return [...entries].sort((a, b) => b.score - a.score || a.id - b.id);
+  }, [you]);
+
+  const viewed = players.find((p) => p.id === viewing) ?? players[0];
+  const progress = useMemo(
+    () => progressFor(viewed.active, viewed.cubes),
+    [viewed],
+  );
 
   const placeToken = () => {
-    if (placedThisTurn >= TOKENS_PER_TURN) return;
+    if (placedThisTurn >= hand.length) return;
     setPlacedThisTurn((n) => n + 1);
   };
 
   const endTurn = () => {
     setPlacedThisTurn(0);
+    setHand(TURN_HAND);
     setRound((n) => n + 1);
   };
 
   return (
-    <main
-      className="h-screen h-player-test"
-      style={{ ...mapVars, "--seat-card-size": `${cardSize}px` } as CSSProperties}
-    >
+    <main className="h-screen h-player-test" style={mapVars}>
       <div className="h-player-test-bar">
-        <h1 className="h-section-title h-page-heading">Seating</h1>
-        <div className="btn-group" role="group" aria-label="Number of players">
-          {([1, 2, 3, 4] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={`btn ${count === n ? "btn-primary" : "btn-outline-primary"}`}
-              aria-pressed={count === n}
-              onClick={() => setCount(n)}
-            >
-              {n} {n === 1 ? "player" : "players"}
-            </button>
-          ))}
-        </div>
+        <h1 className="h-section-title h-page-heading">Player view</h1>
       </div>
-      <div className={`h-table h-table-${count}`}>
-        <section className="h-zone h-accent-gold h-zone-turn" aria-label="Who's turn">
-          <h2 className="h-section-title">Who&apos;s turn</h2>
-          <p className="h-turn-name">{you}</p>
-        </section>
-        {count === 2 && (
-          <Seat
-            name="Player 2"
-            board={BOARD_2}
-            cubes={NO_CUBES}
-            place="top"
-            cards={SEAT_CARDS[2]}
-          />
-        )}
-        {count === 4 && (
-          <Seat
-            name="Player 3"
-            board={BOARD_3}
-            cubes={NO_CUBES}
-            place="top"
-            cards={SEAT_CARDS[3]}
-          />
-        )}
+      <div className="h-player-view">
+        <Leaderboard entries={leaderboard} />
+        <SupplyPanel onOpenCard={setExpandedCard} />
         <RoundPanel
           round={round}
-          tokensLeft={tokensLeft}
-          tokensPerTurn={TOKENS_PER_TURN}
-          score={score}
+          hand={hand}
+          placedThisTurn={placedThisTurn}
           isYourTurn={isYourTurn}
           onPlaceToken={placeToken}
           onEndTurn={endTurn}
         />
-
-        {(count === 3 || count === 4) && (
-          <Seat
-            name="Player 2"
-            board={BOARD_2}
-            cubes={NO_CUBES}
-            place="left"
-            cards={SEAT_CARDS[2]}
-          />
-        )}
-        <CenterPanel />
-        {count === 3 && (
-          <Seat
-            name="Player 3"
-            board={BOARD_3}
-            cubes={NO_CUBES}
-            place="right"
-            cards={SEAT_CARDS[3]}
-          />
-        )}
-        {count === 4 && (
-          <Seat
-            name="Player 4"
-            board={BOARD_4}
-            cubes={NO_CUBES}
-            place="right"
-            cards={SEAT_CARDS[4]}
-          />
-        )}
-
-        <div className="h-log-stack">
-          <section className="h-zone h-accent-card" aria-label="Game log">
-            <h2 className="h-section-title">Game log</h2>
-            <ul className="h-zone-scroll h-feed">
-              {LOG_LINES.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </section>
-          <TextChat />
+        <LogChat />
+        <div className="h-pv-stage">
+          <div className="h-pv-map-block">
+            <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
+            <section className="h-pv-map" aria-label={`${viewed.name} map`}>
+              <div className="h-pv-map-frame">
+                <PlayerMap
+                  board={viewed.board}
+                  cubes={viewed.cubes}
+                  removeMode={false}
+                  canPlaceAt={null}
+                  onPlace={() => {}}
+                  onRemove={() => {}}
+                />
+              </div>
+            </section>
+          </div>
+          {viewed.inactive.length > 0 && (
+            <InactiveCardsPager key={viewed.id} cards={viewed.inactive} onOpenCard={setExpandedCard} />
+          )}
         </div>
-        <Seat
-          name={you}
-          local
-          board={BOARD_1}
-          cubes={CUBES_1}
-          place="bottom"
-          stackRef={localStackRef}
+        <PlayerPicker
+          players={players.map((p) => p.id)}
+          selected={viewing}
+          onSelect={setViewing}
         />
-        <ActiveCardsPanel cards={activeCards} progress={progress} cardSize={cardSize} />
       </div>
+      <Modal
+        open={expandedCard !== null}
+        title={expandedCard?.name ?? "Card"}
+        onClose={() => setExpandedCard(null)}
+      >
+        {expandedCard && (
+          <div className="h-card-popout">
+            <CardPreview
+              card={expandedCard}
+              placed={
+                viewed.active.some((c) => c.id === expandedCard.id)
+                  ? (progress.find((p) => p.cardId === expandedCard.id)?.cubes ?? 0)
+                  : 0
+              }
+              width={320}
+            />
+          </div>
+        )}
+      </Modal>
     </main>
   );
 }

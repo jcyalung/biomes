@@ -30,8 +30,8 @@
   --h-glow-gold: 0 2px 10px rgb(255 210 63 / 40%);
   --h-glow-sky: 0 2px 8px rgb(93 173 226 / 30%);
   --h-shadow-focus: 0 0 0 4px rgb(43 168 162 / 15%);
-  --map-w: 448;
-  --map-h: 537.613;
+  --map-w: 594.992;
+  --map-h: 594.992;
 
   --bs-body-bg: var(--h-surface);
   --bs-body-color: var(--h-ink);
@@ -378,87 +378,28 @@ a.h-ribbon:hover {
   margin-bottom: 0;
 }
 
-/* Same regions as player-layout.svg: corner panels, center supply, player 1 along the bottom. */
-.h-table {
+/* Player view: leaderboard + supply + selected-player map. */
+.h-player-view {
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.56fr) minmax(0, 0.72fr);
-  gap: 0.35rem;
+  grid-template-columns:
+    minmax(9.5rem, 0.72fr)
+    minmax(0, 1.7fr)
+    minmax(6.5rem, 0.48fr)
+    minmax(5.5rem, 0.42fr);
+  grid-template-rows: minmax(0, 0.85fr) auto minmax(0, 1.65fr);
+  gap: 0.45rem;
   overflow: hidden;
-  --seat-chrome: 1.5rem;
 }
 
-/* Center row ≈ seat row so the pentagon can approach player-map size. */
-.h-table-1 {
-  grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1.25fr);
-}
-
-.h-table-2 {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr);
-}
-
-.h-table-3 {
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr) minmax(0, 0.7fr);
-  grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1.2fr);
-}
-
-/* Four seats: top + left + right + local bottom around the center supply. */
-.h-table-4 {
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.5fr) minmax(0, 0.78fr);
-  grid-template-rows: minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 1.2fr);
-}
-
-.h-zone-turn { grid-area: 1 / 1; }
-.h-zone-round { grid-area: 1 / 3; }
-.h-zone-center { grid-area: 2 / 2; }
-.h-log-stack { grid-area: 3 / 1; }
-.h-zone-cards { grid-area: 3 / 3; }
-.h-zone-score { grid-area: 3 / 3; }
-
-/* Top corners hug content; Round keeps room for tokens + score. */
-.h-table-1 .h-zone-turn,
-.h-table-3 .h-zone-turn {
-  min-height: 0;
-  height: fit-content;
-  align-self: start;
-  padding-top: 0.25rem;
-  padding-bottom: 0.3rem;
-}
-
-.h-table-1 .h-zone-round,
-.h-table-3 .h-zone-round {
-  min-height: 0;
-  height: fit-content;
-  align-self: start;
-  padding-top: 0.25rem;
-  padding-bottom: 0.35rem;
-}
-
-.h-zone-score {
-  align-self: start;
-  height: fit-content;
-  max-height: 50%;
-}
-
-/* Bottom-right active cards fill the corner (replaces Tokens/score). */
-.h-zone-cards {
-  align-self: stretch;
-  height: 100%;
-  max-height: none;
-  min-height: 0;
-}
-
-/* Top row shares space with an opponent seat — keep turn/round compact. */
-.h-table-2 .h-zone-turn,
-.h-table-2 .h-zone-round,
-.h-table-4 .h-zone-turn,
-.h-table-4 .h-zone-round {
-  min-height: 0;
-  height: fit-content;
-  align-self: start;
-}
+.h-pv-leaderboard { grid-area: 1 / 1 / 2 / 2; }
+.h-pv-log { grid-area: 2 / 1 / 4 / 2; }
+.h-pv-supply { grid-area: 1 / 2 / 2 / 3; }
+.h-pv-round { grid-area: 1 / 3 / 2 / 5; }
+.h-pv-stage { grid-area: 2 / 2 / 4 / 4; }
+.h-pv-players { grid-area: 2 / 4 / 4 / 5; }
 
 .h-zone {
   min-width: 0;
@@ -484,7 +425,9 @@ a.h-ribbon:hover {
 }
 
 .h-feed,
-.h-active-cards {
+.h-active-cards,
+.h-leaderboard,
+.h-center-offer {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -496,21 +439,48 @@ a.h-ribbon:hover {
   margin: 0 0 0.28rem;
 }
 
-.h-turn-name,
+.h-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.h-leaderboard li {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.h-leaderboard-rank {
+  font-weight: 800;
+  color: var(--h-teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-leaderboard-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h-leaderboard-score {
+  font-variant-numeric: tabular-nums;
+  color: var(--h-teal-dark);
+}
+
 .h-round-value {
   margin: 0;
   font-weight: 800;
   color: var(--h-teal-dark);
   text-align: center;
-}
-
-.h-turn-name {
-  font-size: 0.95rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: 0;
-  margin-bottom: 0;
+  flex: 0 0 auto;
+  font-size: clamp(1.2rem, 4cqh, 1.65rem);
+  line-height: 1;
+  min-width: 1.2rem;
 }
 
 .h-round-body {
@@ -521,13 +491,94 @@ a.h-ribbon:hover {
   min-height: 0;
 }
 
-.h-round-value {
-  flex: 0 0 auto;
-  font-size: clamp(1.2rem, 4cqh, 1.65rem);
-  line-height: 1;
-  min-width: 1.2rem;
-  margin-top: 0;
-  margin-bottom: 0;
+.h-round-body-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.h-round-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.h-round-left {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--h-teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-token-hand {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.h-token-hand-item {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.35rem;
+  background: rgb(255 255 255 / 55%);
+  border-radius: var(--h-radius-md);
+}
+
+.h-token-hand-item img {
+  display: block;
+  width: 48px;
+  height: auto;
+  justify-self: center;
+}
+
+.h-token-hand-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h-token-hand-count {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--h-teal-dark);
+}
+
+.h-card-hit {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.h-card-hit:focus-visible {
+  outline: 2px solid var(--h-teal);
+  outline-offset: 2px;
+}
+
+.h-card-popout {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.h-card-popout svg {
+  max-width: min(100%, 22rem);
+  height: auto;
 }
 
 .h-round-stats {
@@ -571,59 +622,16 @@ a.h-ribbon:hover {
   margin-bottom: auto;
 }
 
-/* Local active cards: 2×2 grid; each card targets --seat-card-size (60% of map). */
-.h-active-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  justify-items: center;
-  align-items: center;
-  gap: 0.35rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  max-width: 100%;
-  overflow: auto;
-}
-
-.h-active-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: min(100%, var(--seat-card-size, 7.5rem));
-  min-width: 0;
-  min-height: 0;
-}
-
-.h-active-card svg {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  max-width: none !important;
-  max-height: 100% !important;
-}
-
-/* Snap log + chat to the bottom-left corner; 65% ≈ prior half-height + 30%. */
-.h-log-stack {
+.h-pv-log {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.35rem;
   min-width: 0;
   min-height: 0;
-  align-self: end;
-  justify-self: start;
-  width: 100%;
-  height: 65%;
-  max-height: 65%;
 }
 
-.h-log-stack .h-zone {
+.h-pv-log .h-zone {
   flex: 1 1 0;
-  min-height: 0;
-}
-
-.h-log-stack .h-zone-scroll {
   min-height: 0;
 }
 
@@ -648,39 +656,38 @@ a.h-ribbon:hover {
   font-size: 0.75rem;
 }
 
-/* Fill the center grid cell so the pentagon can track player-map scale. */
-.h-zone-center {
+.h-pv-supply {
   align-self: stretch;
   justify-self: stretch;
   width: 100%;
   height: 100%;
-  max-width: none;
-  padding-left: 0.35rem;
-  padding-right: 0.35rem;
+  padding: 0.35rem;
 }
 
-.h-center-body {
+.h-supply-row {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.55rem;
   width: 100%;
 }
 
-.h-center-fit {
-  flex: 1 1 auto;
+.h-supply-disc {
+  flex: 0 0 auto;
+  height: min(100%, 11rem);
+  max-height: 100%;
+  aspect-ratio: 1;
+  width: auto;
   min-width: 0;
-  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
 }
 
-.h-center-fit svg {
+.h-supply-disc svg {
   display: block;
   width: auto;
   height: 100%;
@@ -688,27 +695,24 @@ a.h-ribbon:hover {
   max-height: 100%;
 }
 
-/* Available cards sit under the pentagon in a single non-scrolling row. */
+/* Available cards beside the disc: one horizontal row of five. */
 .h-center-offer {
-  list-style: none;
-  margin: 0;
-  padding: 0.25rem 0.15rem 0.05rem;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0.35rem;
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 28rem;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
   overflow: visible;
-  border-top: 2px dashed rgb(43 168 162 / 40%);
 }
 
 .h-center-offer-card {
   flex: 1 1 0;
   min-width: 0;
+  max-width: 6.5rem;
   border-radius: var(--h-radius-md);
   transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease;
 }
@@ -724,195 +728,208 @@ a.h-ribbon:hover {
   width: 100% !important;
   height: auto !important;
   max-width: 100%;
-  max-height: clamp(2.6rem, 11cqh, 4.1rem);
 }
 
-.h-score-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.h-score-list li {
+.h-pv-stage {
   display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  margin: 0 0 0.28rem;
-}
-
-.h-score-list span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.h-seat {
-  container-type: size;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.h-seat.is-top { grid-area: 1 / 2; }
-.h-seat.is-left { grid-area: 2 / 1; }
-.h-seat.is-right { grid-area: 2 / 3; }
-.h-seat.is-bottom { grid-area: 3 / 2; }
-
-.h-seat-name {
-  grid-area: name;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  font-weight: 800;
-  color: var(--h-teal-dark);
-  flex-shrink: 0;
-  line-height: 1.2;
-}
-
-.h-seat.is-opponent .h-seat-name {
-  font-size: 0.85rem;
-}
-
-.h-seat-name-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.h-you {
-  flex-shrink: 0;
-  background: var(--h-gold);
-  color: var(--h-ink);
-  border-radius: var(--h-radius-round);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  padding: 0.12rem 0.5rem;
-  box-shadow: var(--h-glow-gold);
-}
-
-.h-seat-rot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  box-sizing: border-box;
-  padding: 0.1rem 0.15rem;
-}
-
-.h-seat-stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  container-type: inline-size;
-  container-name: seat-stack;
-}
-
-/* All seats share the same map sizing and player 1's upright orientation. */
-.h-seat.is-bottom .h-seat-stack,
-.h-seat.is-top .h-seat-stack,
-.h-seat.is-left .h-seat-stack,
-.h-seat.is-right .h-seat-stack {
-  width: min(100cqw, calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h)));
-  height: 100%;
-}
-
-/* Opponents with cards: map + name | vertical card strip (60% of map width). */
-.h-seat.is-opponent .h-seat-stack:has(.h-seat-cards) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "board cards"
-    "name cards";
+  flex-direction: row;
   align-items: stretch;
-  gap: 0.15rem 0.35rem;
-  width: min(
-    100cqw,
-    calc((100cqh - var(--seat-chrome)) * var(--map-w) / var(--map-h) * 1.6)
-  );
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 0;
 }
 
-.h-seat.is-bottom .h-seat-rot,
-.h-seat.is-top .h-seat-rot,
-.h-seat.is-left .h-seat-rot,
-.h-seat.is-right .h-seat-rot {
-  position: absolute;
-  inset: 0;
-}
-
-/* Vertical scroll of ~2 cards to the right of the player map. */
-.h-seat-cards {
-  grid-area: cards;
-  align-self: center;
-  justify-self: stretch;
+.h-pv-map-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
+  align-items: center;
   gap: 0.35rem;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  container-type: inline-size;
-  max-height: calc(2 * 100cqw + 0.35rem);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  overscroll-behavior-y: contain;
 }
 
-.h-seat-card {
+.h-pv-active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   width: 100%;
-  scroll-snap-align: start;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.1rem 0;
 }
 
-.h-seat-cards svg {
+.h-active-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: min(100%, 22rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.h-active-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  background: transparent;
+  border-radius: 18%;
+  overflow: hidden;
+}
+
+.h-active-card:not(.is-empty) {
+  background: #e8e8e8;
+}
+
+.h-active-card.is-empty {
+  overflow: visible;
+  background: transparent;
+  border: 2px dotted rgb(100 100 100 / 55%);
+  border-radius: 18%;
+}
+
+.h-active-card svg {
   display: block;
   width: 100% !important;
   height: auto !important;
   max-width: none !important;
-  max-height: none !important;
+  max-height: 100% !important;
 }
 
-.h-seat-board {
-  grid-area: board;
+.h-card-slot {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.h-pv-map {
   container-type: size;
-  position: relative;
   flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.h-seat-board svg {
+.h-pv-map-frame {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  outline: 2px solid #7a5cff;
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
+
+.h-pv-map-frame svg {
   position: absolute;
   inset: 0;
   margin: auto;
   display: block;
-  width: min(100cqw, calc(100cqh * var(--map-w) / var(--map-h))) !important;
-  height: min(100cqh, calc(100cqw * var(--map-h) / var(--map-w))) !important;
+  width: 100% !important;
+  height: 100% !important;
   max-width: none !important;
   pointer-events: none;
+}
+
+/* Square inactive tab, flush against the right edge of the map block. */
+.h-pv-inactive {
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(7.5rem, 26%);
+  height: min(7.5rem, 26%);
+  aspect-ratio: 1;
+  max-height: min(7.5rem, 40%);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.3rem;
+  background: #e8e8e8;
+  border-radius: var(--h-radius-md);
+  box-sizing: border-box;
+}
+
+.h-inactive-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.h-inactive-card svg {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  max-height: 100%;
+}
+
+.h-inactive-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.h-inactive-count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--h-teal-dark);
+  font-weight: 700;
+}
+
+.h-inactive-pager .btn {
+  min-height: 24px;
+  min-width: 1.6rem;
+  padding: 0 0.35rem;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.h-pv-players {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.15rem 0;
+}
+
+.h-player-pick {
+  appearance: none;
+  border: none;
+  background: #d9d9d9;
+  color: var(--h-ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 0.7rem 0.55rem;
+  border-radius: 0.2rem;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.h-player-pick:hover {
+  background: #cbcbcb;
+}
+
+.h-player-pick.is-selected {
+  background: #cfcfcf;
+  transform: translateX(-0.55rem);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
 }
 
 .h-modal {
