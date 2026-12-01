@@ -369,7 +369,7 @@ function InactiveCardsPager({
           onClick={() => onOpenCard(card)}
           aria-label={`Expand ${card.name}`}
         >
-          <CardPreview card={card} width={88} />
+          <CardPreview card={card} width={140} />
         </button>
       </div>
       {cards.length > 1 && (
