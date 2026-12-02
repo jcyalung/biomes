@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "bootstrap/dist/css/bootstrap.min.css";
 import SiteHeader from "@/components/SiteHeader";
+import ToastHost from "@/components/ToastHost";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <SiteHeader />
         <div className="h-page">{children}</div>
+        <ToastHost />
       </body>
     </html>
   );
