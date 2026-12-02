@@ -7,11 +7,14 @@ export default function Home() {
         <h1 className="h-ribbon h-ribbon-lg">Biomes</h1>
         <p className="h-hero-lead">Build a landscape, seat the table, and score the valley.</p>
         <div className="d-flex flex-wrap justify-content-center gap-2">
-          <Link href="/map-test" className="btn btn-primary">
-            Open map test
+          <Link href="/lobby" className="btn btn-primary">
+            Create lobby
           </Link>
           <Link href="/player-test" className="btn btn-outline-primary">
-            Player seating
+            Player view
+          </Link>
+          <Link href="/map-test" className="btn btn-outline-primary">
+            Map test
           </Link>
         </div>
       </section>

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -10,10 +12,20 @@ import CardPreview from "@/components/CardPreview";
 import Modal from "@/components/Modal";
 import PlayerMap, { MAP_HEIGHT, MAP_WIDTH } from "@/components/PlayerMap";
 import { CARDS, MAX_ACTIVE_CARDS, type AnimalCard } from "@/lib/cards";
-import { emptyBoard, type Board, type HexId } from "@/lib/board";
+import { HEXES, emptyBoard, type Board, type HexId } from "@/lib/board";
+import { readLobby, turnLimitSeconds } from "@/lib/lobby";
 import { usePlayer } from "@/lib/player";
 import { scoreBoard, type CardProgress } from "@/lib/scoring";
+import {
+  dismissPersistentToast,
+  pushPersistentToast,
+  pushToast,
+} from "@/lib/toasts";
 import { TOKENS, type TokenType } from "@/lib/tokens";
+
+const VIEWING_TOAST_KEY = "viewing-map";
+const TURN_WARN_TOAST_KEY = "turn-time-warn";
+const GAME_ANNOUNCE_KEY = "harmonies.gameAnnounce";
 
 /** Demo nature tokens drawn for this turn (place up to three). */
 const TURN_HAND: TokenType[] = ["tree", "mountain", "river"];
@@ -158,14 +170,30 @@ const TRIANGLE_OFFSETS: [number, number][] = [
   [5.5, 3.8],
 ];
 
+function formatTurnClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function emptyHexCount(board: Board): number {
+  return HEXES.reduce((count, hex) => count + (board[hex.id].length === 0 ? 1 : 0), 0);
+}
+
 function Leaderboard({
   entries,
+  turnSecondsLeft,
 }: {
   entries: { id: PlayerId; name: string; score: number }[];
+  turnSecondsLeft: number;
 }) {
   return (
     <section className="h-zone h-accent-gold h-pv-leaderboard" aria-label="Leaderboard">
       <h2 className="h-section-title">Leaderboard</h2>
+      <p className="h-turn-clock" aria-label="Turn time remaining">
+        {formatTurnClock(turnSecondsLeft)}
+      </p>
       <ol className="h-zone-scroll h-leaderboard">
         {entries.map((entry, index) => (
           <li key={entry.id}>
@@ -425,63 +453,86 @@ function PlayerPicker({
   );
 }
 
-function LogChat() {
+function LogChat({
+  enableChat,
+  enableGameLog,
+}: {
+  enableChat: boolean;
+  enableGameLog: boolean;
+}) {
   const [lines, setLines] = useState(STARTER_CHAT);
   const [draft, setDraft] = useState("");
 
   const send = (event: FormEvent) => {
     event.preventDefault();
+    if (!enableChat) return;
     const text = draft.trim();
     if (!text) return;
     setLines((current) => [...current, { author: "You", text }]);
     setDraft("");
   };
 
+  if (!enableChat && !enableGameLog) return null;
+
   return (
     <div className="h-pv-log">
-      <section className="h-zone h-accent-card" aria-label="Game log">
-        <h2 className="h-section-title">Game log</h2>
-        <ul className="h-zone-scroll h-feed">
-          {LOG_LINES.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </section>
-      <section className="h-zone h-accent-coral" aria-label="Text chat">
-        <h2 className="h-section-title">Text chat</h2>
-        <ul className="h-zone-scroll h-feed">
-          {lines.map((line, index) => (
-            <li key={`${line.author}-${index}`}>
-              <b>{line.author}</b> {line.text}
-            </li>
-          ))}
-        </ul>
-        <form className="h-chat-form" onSubmit={send}>
-          <input
-            className="form-control"
-            aria-label="Message"
-            value={draft}
-            placeholder="Message the table…"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <button type="submit" className="btn btn-primary btn-sm">
-            Send
-          </button>
-        </form>
-      </section>
+      {enableGameLog && (
+        <section className="h-zone h-accent-card" aria-label="Game log">
+          <h2 className="h-section-title">Game log</h2>
+          <ul className="h-zone-scroll h-feed">
+            {LOG_LINES.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {enableChat && (
+        <section className="h-zone h-accent-coral" aria-label="Text chat">
+          <h2 className="h-section-title">Text chat</h2>
+          <ul className="h-zone-scroll h-feed">
+            {lines.map((line, index) => (
+              <li key={`${line.author}-${index}`}>
+                <b>{line.author}</b> {line.text}
+              </li>
+            ))}
+          </ul>
+          <form className="h-chat-form" onSubmit={send}>
+            <input
+              className="form-control"
+              aria-label="Message"
+              value={draft}
+              placeholder="Message the table…"
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              Send
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
 
 export default function PlayerTestPage() {
   const player = usePlayer();
+  const lobby = useMemo(() => readLobby(), []);
   const [viewing, setViewing] = useState<PlayerId>(1);
-  const [round, setRound] = useState(2);
-  const [placedThisTurn, setPlacedThisTurn] = useState(1);
+  const [whoseTurn, setWhoseTurn] = useState<PlayerId>(1);
+  const [round, setRound] = useState(1);
+  const [placedThisTurn, setPlacedThisTurn] = useState(0);
   const [hand, setHand] = useState<TokenType[]>(TURN_HAND);
   const [expandedCard, setExpandedCard] = useState<AnimalCard | null>(null);
+  const [endgame, setEndgame] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const [turnSecondsLeft, setTurnSecondsLeft] = useState(() => turnLimitSeconds(lobby));
+  const turnLimit = turnLimitSeconds(lobby);
+  const warnedAt45 = useRef(false);
+  const endgameAnnounced = useRef(false);
   const you = player?.name ?? "Player 1";
-  const isYourTurn = viewing === 1;
+  const isYourTurn = whoseTurn === 1 && !gameOver;
+  const enableChat = lobby?.enableChat ?? true;
+  const enableGameLog = lobby?.enableGameLog ?? true;
 
   const players = ([1, 2, 3, 4] as const).map((id) => ({
     id,
@@ -510,15 +561,126 @@ export default function PlayerTestPage() {
     [viewed],
   );
 
+  // Game start / endgame detection (prototype boards).
+  useEffect(() => {
+    let announce: string | null = null;
+    try {
+      announce = sessionStorage.getItem(GAME_ANNOUNCE_KEY);
+      if (announce) sessionStorage.removeItem(GAME_ANNOUNCE_KEY);
+    } catch {
+      // ignore
+    }
+    if (announce === "start") {
+      pushToast({
+        message: "Game start — tokens and cards are out. Play begins clockwise.",
+        kind: "success",
+        durationMs: 5200,
+      });
+      const first = players.find((p) => p.id === whoseTurn);
+      pushToast({
+        message: `${first?.name ?? "A player"}'s turn.`,
+        kind: "info",
+        durationMs: 3800,
+      });
+    }
+
+    for (const seat of players) {
+      const empty = emptyHexCount(seat.board);
+      if (empty >= 1 && empty <= 2 && !endgameAnnounced.current) {
+        endgameAnnounced.current = true;
+        setEndgame(true);
+        pushToast({
+          message: `Endgame — ${seat.name} has ${empty} empty space${empty === 1 ? "" : "s"} left. Everyone else gets one last turn.`,
+          kind: "warn",
+          durationMs: 7000,
+        });
+        break;
+      }
+    }
+    // Prototype seats are fixed demo data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persistent toast while viewing another player's map.
+  useEffect(() => {
+    if (viewing === 1) {
+      dismissPersistentToast(VIEWING_TOAST_KEY);
+      return;
+    }
+    const name = players.find((p) => p.id === viewing)?.name ?? `Player ${viewing}`;
+    pushPersistentToast({
+      key: VIEWING_TOAST_KEY,
+      message: `Viewing ${name}'s map`,
+      kind: "info",
+    });
+    return () => dismissPersistentToast(VIEWING_TOAST_KEY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewing, you]);
+
+  // Turn countdown + 45s remaining persistent warning.
+  useEffect(() => {
+    if (gameOver) return;
+    warnedAt45.current = false;
+    setTurnSecondsLeft(turnLimit);
+    dismissPersistentToast(TURN_WARN_TOAST_KEY);
+
+    const id = window.setInterval(() => {
+      setTurnSecondsLeft((prev) => {
+        const next = Math.max(0, prev - 1);
+        if (next === 45 && !warnedAt45.current) {
+          warnedAt45.current = true;
+          pushPersistentToast({
+            key: TURN_WARN_TOAST_KEY,
+            message: "Turn time warning — 45 seconds left.",
+            kind: "warn",
+          });
+        }
+        if (next > 45) {
+          warnedAt45.current = false;
+          dismissPersistentToast(TURN_WARN_TOAST_KEY);
+        }
+        if (next === 0) dismissPersistentToast(TURN_WARN_TOAST_KEY);
+        return next;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(id);
+      dismissPersistentToast(TURN_WARN_TOAST_KEY);
+    };
+  }, [whoseTurn, turnLimit, gameOver]);
+
   const placeToken = () => {
-    if (placedThisTurn >= hand.length) return;
+    if (!isYourTurn || placedThisTurn >= hand.length) return;
     setPlacedThisTurn((n) => n + 1);
   };
 
   const endTurn = () => {
+    if (gameOver) return;
+    dismissPersistentToast(TURN_WARN_TOAST_KEY);
+    const order = players.map((p) => p.id);
+    const index = order.indexOf(whoseTurn);
+    const nextId = order[(index + 1) % order.length] ?? 1;
+    const nextName = players.find((p) => p.id === nextId)?.name ?? `Player ${nextId}`;
+
     setPlacedThisTurn(0);
     setHand(TURN_HAND);
-    setRound((n) => n + 1);
+    setWhoseTurn(nextId);
+    if (nextId === 1) setRound((n) => n + 1);
+
+    // Demo endgame wrap-up: after endgame is flagged, finishing a full seat cycle ends the game.
+    if (endgame && nextId === 1) {
+      setGameOver(true);
+      const winner = leaderboard[0];
+      pushToast({
+        message: `Game over — ${winner?.name ?? "someone"} wins with ${winner?.score ?? 0} points.`,
+        kind: "success",
+        durationMs: 8000,
+      });
+      return;
+    }
+
+    pushToast({ message: `${nextName}'s turn.`, kind: "info", durationMs: 3600 });
   };
 
   return (
@@ -527,7 +689,7 @@ export default function PlayerTestPage() {
         <h1 className="h-section-title h-page-heading">Player view</h1>
       </div>
       <div className="h-player-view">
-        <Leaderboard entries={leaderboard} />
+        <Leaderboard entries={leaderboard} turnSecondsLeft={turnSecondsLeft} />
         <SupplyPanel onOpenCard={setExpandedCard} />
         <RoundPanel
           round={round}
@@ -537,7 +699,7 @@ export default function PlayerTestPage() {
           onPlaceToken={placeToken}
           onEndTurn={endTurn}
         />
-        <LogChat />
+        <LogChat enableChat={enableChat} enableGameLog={enableGameLog} />
         <div className="h-pv-stage">
           <ActiveCardsRow cards={viewed.active} progress={progress} onOpenCard={setExpandedCard} />
           <div className="h-pv-board-row">
